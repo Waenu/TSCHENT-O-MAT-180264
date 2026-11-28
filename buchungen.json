@@ -16,10 +16,6 @@
   ],
   "logbuch": [
     {
-      "t": "2026-11-03T22:57",
-      "text": "Bescheid gegeben: Deborah, Sa 12.12.2026 bis Di 15.12.2026"
-    },
-    {
       "t": "2026-11-03T22:58",
       "text": "Bescheid gegeben: Miriam, Fr 20.11.2026 bis Mo 23.11.2026"
     },
@@ -814,22 +810,12 @@
     {
       "t": "2026-11-28T19:56",
       "text": "Control Panel: sondMin 3 → 2"
+    },
+    {
+      "t": "2026-11-28T19:56",
+      "text": "Vorlage gelöscht: Manuel, 2027-01-07 bis 2027-01-10"
     }
   ],
   "reinigung": [],
-  "vorlagen": [
-    {
-      "id": "mx0qftbm",
-      "name": "Manuel",
-      "arr": "2027-01-07",
-      "dep": "2027-01-10",
-      "pa": true,
-      "preis": 600,
-      "reinB": 120,
-      "kt": true,
-      "notfall": true,
-      "t": "2026-11-28T19:17",
-      "ws": "2026-11-28T19:17"
-    }
-  ]
+  "vorlagen": []
 }
