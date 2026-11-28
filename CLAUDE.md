@@ -362,3 +362,4 @@ Erledigt: Haftung, Bedingungen, Stornierung als Kapitel, gelber Hilfeknopf (2.11
 - 3.40.1.0 (Wänu 28.11.2026): Sonderbuchung mit Pauschale: Übernachtung pro Nacht aufgeschlüsselt (Personen und Preis je Nacht, «6 Nächte (2 Personen × 3 Nächte)»), Familie auf 5 Rappen gerundet, Marke «Ø pro Nacht» entfernt. Einzelheiten in der CLAUDE.md der Testversion.
 - 3.40.2.0 (Wänu 28.11.2026): Sonderbuchung: alle Beträge der aufgeklappten Aufschlüsselung auf 5 Rappen, Nachtzeilen «7 Personen (CHF 600.– ÷ 7)». Einzelheiten in der CLAUDE.md der Testversion.
 - 3.40.2.1 (Wänu 28.11.2026): Texte zu Sonderbuchung (Control Panel-Hinweis zur Mindestdauer, Notfall-Haken, Rechenhilfe «nur zum Rechnen»). Einzelheiten in der CLAUDE.md der Testversion.
+- 3.40.2.2 (Wänu 28.11.2026): «Familienstaffel» heisst überall «Staffel»; Hinweis zur Staffel bei «Wie möchtest du buchen?» gekürzt. Einzelheiten in der CLAUDE.md der Testversion.
