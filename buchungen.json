@@ -17,10 +17,6 @@
   "logbuch": [
     {
       "t": "2026-11-04T15:52",
-      "text": "Entfernt: Miriam, Fr 20.11.2026 bis Mo 23.11.2026"
-    },
-    {
-      "t": "2026-11-04T15:52",
       "text": "Entfernt: Deborah, Sa 12.12.2026 bis Di 15.12.2026"
     },
     {
@@ -814,6 +810,10 @@
     {
       "t": "2026-11-28T19:59",
       "text": "Vorlage gelöscht: Manuel, 2027-01-07 bis 2027-01-10"
+    },
+    {
+      "t": "2026-11-28T20:01",
+      "text": "Control Panel: sondMin 2 → 3"
     }
   ],
   "reinigung": [],
