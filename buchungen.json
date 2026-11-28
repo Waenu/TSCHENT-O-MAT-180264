@@ -16,10 +16,6 @@
   ],
   "logbuch": [
     {
-      "t": "2026-11-04T15:52",
-      "text": "Entfernt: Deborah, Sa 12.12.2026 bis Di 15.12.2026"
-    },
-    {
       "t": "2026-11-04T17:39",
       "text": "Bestätigt: Jerome, Mo 16.11.2026 bis Do 19.11.2026, CHF 180, Wäsche: persönlich bringen bis So 22.11.2026"
     },
@@ -814,6 +810,10 @@
     {
       "t": "2026-11-28T20:01",
       "text": "Control Panel: sondMin 2 → 3"
+    },
+    {
+      "t": "2026-11-28T20:02",
+      "text": "Control Panel: sondMin 3 → 1"
     }
   ],
   "reinigung": [],
