@@ -359,3 +359,4 @@ Erledigt: Haftung, Bedingungen, Stornierung als Kapitel, gelber Hilfeknopf (2.11
 - 3.40.0.2 (Wänu 28.11.2026, Bild): Sonderbuchung mit Geschwister-Haushalten: jeder Haushalt zahlt Übernachtung nach Personennächten plus seinen Anteil an der Reinigung. Einzelheiten in der CLAUDE.md der Testversion.
 - 3.40.0.3 (Wänu 28.11.2026): Aufteilung aufgeklappt zeigt den gerundeten Betrag der Zeile (324.20), die Zeile «Aufgerundet auf 5 Rappen» entfällt.
 - 3.40.0.4 (Wänu 28.11.2026): gespeicherte Aufteilung: aufgeklappte Zeile bricht um (lange Texte liefen über den Bildrand). Einzelheiten in der CLAUDE.md der Testversion.
+- 3.40.1.0 (Wänu 28.11.2026): Sonderbuchung mit Pauschale: Übernachtung pro Nacht aufgeschlüsselt (Personen und Preis je Nacht, «6 Nächte (2 Personen × 3 Nächte)»), Familie auf 5 Rappen gerundet, Marke «Ø pro Nacht» entfernt. Einzelheiten in der CLAUDE.md der Testversion.
