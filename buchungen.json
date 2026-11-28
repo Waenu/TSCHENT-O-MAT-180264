@@ -16,10 +16,6 @@
   ],
   "logbuch": [
     {
-      "t": "2026-11-03T19:01",
-      "text": "Bestätigt: Miriam, Fr 20.11.2026 bis Mo 23.11.2026, CHF 165"
-    },
-    {
       "t": "2026-11-03T22:47",
       "text": "Bestätigt: Deborah, Sa 12.12.2026 bis Di 15.12.2026, CHF 870"
     },
@@ -814,8 +810,25 @@
     {
       "t": "2026-11-28T19:16",
       "text": "Endgültig gelöscht: Manuel, Do 7.01.2027 bis So 10.01.2027"
+    },
+    {
+      "t": "2026-11-28T19:17",
+      "text": "Vorlage für Manuel: 2027-01-07 bis 2027-01-10, geänderte Preise: CHF 600.– pro Nacht für die ganze Wohnung, mit Reinigung (CHF 120.– pro Aufenthalt), Kurtaxe für Freunde wie üblich. Ausnahme: Einzelne dürfen nur 2 Nächte bleiben, jede Nacht kostet die Pauschale, geteilt durch die Personen dieser Nacht"
     }
   ],
   "reinigung": [],
-  "vorlagen": []
+  "vorlagen": [
+    {
+      "id": "mx0qftbm",
+      "name": "Manuel",
+      "arr": "2027-01-07",
+      "dep": "2027-01-10",
+      "pa": true,
+      "preis": 600,
+      "reinB": 120,
+      "kt": true,
+      "notfall": true,
+      "t": "2026-11-28T19:17"
+    }
+  ]
 }
