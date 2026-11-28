@@ -1,7 +1,5 @@
 {
   "_hinweis": "Von der App geschrieben (Verwaltung, Schalter). Nur Werte, die vom Standard in einstellungen.json abweichen.",
-  "werte": {
-    "sondMin": 1
-  },
-  "t": "2026-11-28T20:02"
+  "werte": {},
+  "t": "2026-11-28T20:21"
 }
