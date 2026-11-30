@@ -45,14 +45,11 @@
       },
       "betrag": 1920,
       "rechnung": "Gesendet am Mo 30.11.2026, 18:00 Uhr. App-Version 3.40.2.2.\nAnreise\tDonnerstag 7.01.2027\nAbreise\tSonntag 10.01.2027 (3 Nächte)\nSonderbuchung (eure Vorlage)\tgeänderte Preise: CHF 600.– pro Nacht für die ganze Wohnung, mit Reinigung (CHF 120.– pro Aufenthalt), Kurtaxe für Freunde wie üblich\n🛏️ Luftmatratze (7. Bett)\tbitte freigeben\nFamilie\tMeine Familie und Geschwister (3 Personen)\nFreunde\t4\nReinigung nach Personen\tjede Person zählt gleich (ohne Kleinkinder)\nBedingungen akzeptiert\tJa\nTotal\tCHF 1’982.40, davon Kurtaxe Adelboden für die Freunde CHF 62.40\n#Preisberechnung\nSonderbuchung: Pauschale pro Nacht\tCHF 600.–\nPauschale (3 Nächte)\tCHF 1’800.00\nReinigung\tCHF 120.–\nPauschale mit Reinigung\tCHF 1’920.–\nPauschale pro Nacht geteilt\tja\nPersonen pro Nacht\t7, 7, 7\nPreis pro Person und Nacht\t85.71 / 85.71 / 85.71\nReinigung: Anteil Familie\tCHF 822.86\nReinigung: Anteil pro Freund\tCHF 274.29\nKurtaxe Adelboden (dazu) 4 Freunde ab 16 Jahren zu CHF 5.20 pro Nacht, 3 Nächte\tCHF 62.40\nTotal mit Kurtaxe\tCHF 1’982.40\n#Aufteilung unter den Freunden\nFamilie, Partei 1 zahlt\tCHF 548.60\nFamilie, Partei 2 zahlt\tCHF 274.30\nFreund/in 1 zahlt davon Kurtaxe CHF 15.60 (ab 16 Jahren)\tCHF 289.90\nFreund/in 2 zahlt davon Kurtaxe CHF 15.60 (ab 16 Jahren)\tCHF 289.90\nFreund/in 3 zahlt davon Kurtaxe CHF 15.60 (ab 16 Jahren)\tCHF 289.90\nFreund/in 4 zahlt davon Kurtaxe CHF 15.60 (ab 16 Jahren)\tCHF 289.90\n#Teile\n~\t548.6\t34.29\t0\t0\t0\n~\t274.3\t17.14\t0\t0\t0\n~\t289.9\t17.14\t15.6\t0\t3\n~\t289.9\t17.14\t15.6\t0\t3\n~\t289.9\t17.14\t15.6\t0\t3\n~\t289.9\t17.14\t15.6\t0\t3\n~\tF\t-1\t0\n~\tN\tManuel, Sarah|\tJerome|\n~\tG\tJ. Müller\tK. Herzog\tM. Müller\tA. Weber\nReinigung aufgeteilt: Nach Personen: jede Person zählt gleich (ohne Kleinkinder).",
-      "bestaetigt": "2026-11-30T18:01"
+      "bestaetigt": "2026-11-30T18:01",
+      "pimlical": "2026-11-30T18:05"
     }
   ],
   "logbuch": [
-    {
-      "t": "2026-11-04T20:08",
-      "text": "Bestätigt: Miriam, So 11.07.2027 bis So 18.07.2027, CHF 660, mit Vorbehalt"
-    },
     {
       "t": "2026-11-05T06:30",
       "text": "Bestätigt: Manuel, Di 17.11.2026 bis Fr 20.11.2026, CHF 180, Wäsche: persönlich bringen bis Mo 23.11.2026"
@@ -848,6 +845,10 @@
     {
       "t": "2026-11-30T18:04",
       "text": "In Pimlical eingetragen: Manuel, Mo 4.01.2027 bis Do 7.01.2027"
+    },
+    {
+      "t": "2026-11-30T18:05",
+      "text": "In Pimlical eingetragen: Manuel, Do 7.01.2027 bis So 10.01.2027"
     }
   ],
   "reinigung": [],
