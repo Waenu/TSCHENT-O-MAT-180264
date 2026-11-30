@@ -363,3 +363,5 @@ Erledigt: Haftung, Bedingungen, Stornierung als Kapitel, gelber Hilfeknopf (2.11
 - 3.40.2.0 (Wänu 28.11.2026): Sonderbuchung: alle Beträge der aufgeklappten Aufschlüsselung auf 5 Rappen, Nachtzeilen «7 Personen (CHF 600.– ÷ 7)». Einzelheiten in der CLAUDE.md der Testversion.
 - 3.40.2.1 (Wänu 28.11.2026): Texte zu Sonderbuchung (Control Panel-Hinweis zur Mindestdauer, Notfall-Haken, Rechenhilfe «nur zum Rechnen»). Einzelheiten in der CLAUDE.md der Testversion.
 - 3.40.2.2 (Wänu 28.11.2026): «Familienstaffel» heisst überall «Staffel»; Hinweis zur Staffel bei «Wie möchtest du buchen?» gekürzt. Einzelheiten in der CLAUDE.md der Testversion.
+- 3.40.2.3 (Wänu 30.11.2026): Verwaltung: Liste der Freunde (Kurtaxe) einklappbar.
+- 3.41.0.0 (Wänu 30.11.2026): Einnahmen: einklappbare «Summen aller Buchungen» (Nächte, Reinigung, Taxe, Total; offen, bezahlt, gesamt). Einzelheiten in der CLAUDE.md der Testversion.

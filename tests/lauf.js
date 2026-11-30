@@ -194,22 +194,23 @@ async function tSondAufteilung(b) {
     o.bal = [...document.querySelectorAll("#result .ueb-b")].map((e) => [...e.children].map((c) => c.className + ":" + Math.round(parseFloat(c.style.flex))).join(","));
     const text = "Gesendet am Mo 26.11.2026, 18:27 Uhr. App-Version x.\n#Preisberechnung\n" + SNAP_BER.join("\n"); o.snapN = SNAP_BER.length;
     const h = rechAufHtml(text, { name: "Papi", arr: "2027-01-07", dep: "2027-01-10", betrag: 1920, rechnung: text, bestaetigt: "2026-11-26T12:00" });
-    const d = document.createElement("div"); d.innerHTML = h || ""; o.gesp = [...d.querySelectorAll("tr.auf-d")].map((t) => t.innerText.replace(/\s+/g, " "));
+    const d = document.createElement("div"); d.innerHTML = h || ""; o.gesp = [...d.querySelectorAll("tr.auf-d")].map((t) => t.innerText.replace(/\s+/g, " ")); d.className = "rechd"; document.body.appendChild(d); o.ws = [...d.querySelectorAll("tr.auf-d > td")].map((c) => getComputedStyle(c).whiteSpace); d.remove();
     return o;
   });
-  const gut = (t) => /Übernachtung 3 Nächte \(à CHF 200\.00, Anteil an CHF 600\.– pro Nacht\) CHF 600\.00/.test(t) && /Reinigung CHF 40\.00/.test(t) && !/Pauschale/.test(t) && !/CHF 0\.0\d/.test(t);
+  ok("Gespeicherte Aufteilung: aufgeklappte Zeile bricht um (kein nowrap, sonst läuft die Zeile über den Rand)", r.ws.length > 0 && r.ws.every((v) => v !== "nowrap"), JSON.stringify(r.ws));
+  const gut = (t) => /Übernachtung 3 Nächte ?CHF 600\.00/.test(t) && /Reinigung.*CHF 40\.00/.test(t) && /Nacht 1 \(07\.01\.\) · 3 Personen \(CHF 600\.– ÷ 3\) ?CHF 200\.00/.test(t) && !/Pauschale/.test(t) && !/CHF 0\.0\d/.test(t);
   ok("Sonderbuchung mit Pauschale: Aufteilung live = Übernachtung (3 × Anteil von CHF 600) + Reinigungsanteil, ohne Rundungsreste", r.live.length === 3 && r.live.every(gut), JSON.stringify(r.live[0]));
   ok("Sonderbuchung mit Pauschale: Balken grün (Übernachtung) und violett (Reinigung), Legende «Reinigung»", r.bal.every((t) => t === "su:600,sr:40") && r.legende.every((t) => /Übernachtung/.test(t) && /Reinigung/.test(t)), JSON.stringify([r.bal, r.legende]));
-  ok("Sonderbuchung mit Pauschale: gespeicherte Berechnung zeigt dasselbe", r.gesp.length === 3 && r.gesp.every(gut), JSON.stringify(r.gesp[0]));
+  ok("Sonderbuchung mit Pauschale: gespeicherte Berechnung zeigt dasselbe", r.gesp.length === 3 && r.gesp.every(gut), JSON.stringify(r.gesp));
   ok("Sonderbuchung mit Pauschale: keine Fehler", p.fehler.length === 0, p.fehler.join("|"));
   await p.ctx.close();
 }
 
 async function tSondListe(b) {
   const p = await seite(b, { ls: kind("Manuel"), heute: "2026-11-27" });
-  const r = await p.evaluate(async () => {
+  const r = await p.evaluate(async (NF) => {
     const w = (ms) => new Promise((z) => setTimeout(z, ms)); const o = {};
-    sondStart({ id: "a", name: "Manuel", arr: "2027-01-07", dep: "2027-01-10", t: 1, pa: true, preis: 600, reinB: 120 }); await w(300);
+    sondStart({ id: "a", name: "Manuel", arr: "2027-01-07", dep: "2027-01-10", t: 1, pa: true, preis: 600, reinB: 120, notfall: !!NF }); await w(300);
     S.werArt = EIGEN; S.famSel = []; S.ichMit = true; S.gaeste = 2; S.reinig = REINIG[0]; S.zimmer = "Nein"; S.spar = "Nein"; S.waesche = S.waesche || "Persönlich bringen";
     const f = (v, n, g) => ({ vorname: v, name: n, geschlecht: "w", geb: g || "1990-01-01", nat: "Schweiz" });
     localStorage.setItem("tm2t_gmEntwurf", JSON.stringify({ k: gmEntwurfKeyJetzt(), l: [f("Anna", "Meier"), f("Bea", "Zeller")] })); normalize(); render(); await w(400);
@@ -222,11 +223,11 @@ async function tSondListe(b) {
   await p.ctx.close();
 }
 
-async function tSondNaechte(b, sm) {
+async function tSondNaechte(b, sm, nf) {
   const p = await seite(b, { ls: kind("Manuel"), heute: "2026-11-27", schalter: sm ? { sondMin: 2 } : null });
-  const r = await p.evaluate(async () => {
+  const r = await p.evaluate(async (NF) => {
     const w = (ms) => new Promise((z) => setTimeout(z, ms)); const o = {};
-    sondStart({ id: "a", name: "Manuel", arr: "2027-01-07", dep: "2027-01-10", t: 1, pa: true, preis: 600, reinB: 120 }); await w(300);
+    sondStart({ id: "a", name: "Manuel", arr: "2027-01-07", dep: "2027-01-10", t: 1, pa: true, preis: 600, reinB: 120, notfall: !!NF }); await w(300);
     S.werArt = EIGEN; S.famSel = []; S.ichMit = true; S.gaeste = 2; S.reinig = REINIG[0]; S.zimmer = "Nein"; S.spar = "Nein"; S.waesche = S.waesche || "Persönlich bringen";
     const f = (v, n, a, b2) => Object.assign({ vorname: v, name: n, geschlecht: "w", geb: "1990-01-01", nat: "Schweiz" }, a ? { an: a, ab: b2 } : {});
     localStorage.setItem("tm2t_gmEntwurf", JSON.stringify({ k: gmEntwurfKeyJetzt(), l: [f("Anna", "Meier"), f("Bea", "Zeller", "2027-01-08", "2027-01-10")] })); normalize(); render(); await w(400);
@@ -237,16 +238,94 @@ async function tSondNaechte(b, sm) {
     o.sum = [...document.querySelectorAll("#result .auf-tab tr.auf-z")].map((t) => { const m = [...t.innerText.matchAll(/CHF\s([\d’]+\.\d\d)/g)]; return m.length ? parseFloat(m[m.length - 1][1].replace(/’/g, "")) : 0; }).reduce((a, v) => a + v, 0);
     o.zr = [...document.querySelectorAll("#result .auf-tab tr.auf-z")].map((t) => t.innerText.replace(/\s+/g, " ")); o.tot = (document.querySelector("#result .big") || { innerText: "" }).innerText;
     return o;
-  });
-  if (sm) {
-    ok("Pauschale nach Personennächten: Anna 3 Nächte CHF 675, Bea 2 Nächte CHF 450 (1800 / 8 Personennächte = 225, Schalter auf 2)", r.rows.length === 3 && /3 Nächte \(à CHF 225\.00, Anteil an CHF 600\.– pro Nacht\) CHF 675\.00/.test(r.rows[0] + r.rows[1] + r.rows[2]) && r.rows.some((t) => /2 Nächte \(à CHF 225\.00, Anteil an CHF 600\.– pro Nacht\) CHF 450\.00/.test(t)), JSON.stringify(r.rows) + " " + r.leiste);
-    ok("Pauschale nach Personennächten: Summe der Zeilen = Total CHF 1’920", Math.abs(r.sum - 1920) < 0.3 && /1.920/.test(r.tot), r.sum + " " + r.tot + " " + JSON.stringify(r.zr));
-    ok("Schalter Weltcup auf 2 Nächte: kein Hinweis «ganze Zeit», Wert 2", !r.hint && r.pm === 2, JSON.stringify([r.hint, r.pm]));
+  }, !!nf);
+  if (sm || nf) {
+    ok("Pauschale pro Nacht geteilt: Du/Anna 3 Nächte CHF 700, Bea 2 Nächte CHF 400 (Nacht 1: 2 Personen je 300, Nacht 2 und 3: 3 Personen je 200)", r.rows.length === 3 && (r.rows.join("|").match(/3 Nächte ?CHF 700\.00/g) || []).length === 2 && /2 Nächte ?CHF 400\.00/.test(r.rows.join("|")), JSON.stringify(r.rows) + " " + r.leiste);
+    ok("Pauschale pro Nacht geteilt: Summe der Zeilen = Total CHF 1’920 (3 × 600 + Reinigung 120)", Math.abs(r.sum - 1920) < 0.3 && /1.920/.test(r.tot), r.sum + " " + r.tot + " " + JSON.stringify(r.zr));
+    ok(nf ? "Notfall-Schalter der Vorlage: 2 Nächte erlaubt, Control Panel bleibt bei 3" : "Schalter Weltcup auf 2 Nächte: kein Hinweis «ganze Zeit», Wert 2", !r.hint && r.pm === (nf ? 3 : 2), JSON.stringify([r.hint, r.pm]));
   } else {
-    ok("Schalter Weltcup (Standard 3): eigene Daten mit 2 Nächten werden nicht übernommen, alle 3 Nächte", r.rows.length === 3 && r.rows.every((t) => /3 × CHF 225\.00|3 × CHF 200\.00|Anteil an CHF 600\.–/.test(t)) && !r.rows.some((t) => /\(2 Nächte\)/.test(t)) && Math.abs(r.sum - 1920) < 0.3, JSON.stringify(r.rows) + " " + r.sum);
+    ok("Schalter Weltcup (Standard 3): eigene Daten mit 2 Nächten werden nicht übernommen, alle 3 Nächte", r.rows.length === 3 && r.rows.every((t) => /Übernachtung 3 Nächte ?CHF/.test(t)) && !r.rows.some((t) => /\(2 Nächte\)/.test(t)) && Math.abs(r.sum - 1920) < 0.3, JSON.stringify(r.rows) + " " + r.sum);
     ok("Schalter Weltcup (Standard 3): Hinweis «ganze Zeit» statt Aufenthalts-Feld, Wert 3", r.hint && r.pm === 3, JSON.stringify([r.hint, r.pm]));
   }
   ok("Pauschale nach Personennächten: keine Fehler", p.fehler.length === 0, p.fehler.join("|"));
+  await p.ctx.close();
+}
+
+async function tSondGeschw(b) {
+  const p = await seite(b, { ls: kind("Manuel"), heute: "2026-11-27", familie: { liste: { Manuel: { p: "Sarah", k: [] }, Jerome: { p: "Rahel", k: [] } } } });
+  const r = await p.evaluate(async () => {
+    const w = (ms) => new Promise((z) => setTimeout(z, ms)); const o = {};
+    sondStart({ id: "a", name: "Manuel", arr: "2027-01-07", dep: "2027-01-10", t: 1, pa: true, preis: 600, reinB: 120 }); await w(300);
+    S.famSel = ["Sarah"]; S.ichMit = true; werZuMFG(); S.mfg = ["Sarah", "Jerome", "Rahel"]; S.gaeste = 0; S.reinig = REINIG[0]; S.zimmer = "Nein"; S.spar = "Nein"; S.waesche = S.waesche || "Persönlich bringen"; normalize(); render(); await w(500);
+    o.rows = [...document.querySelectorAll("#result .auf-tab tr.auf-d")].map((t) => t.innerText.replace(/\s+/g, " "));
+    o.sum = [...document.querySelectorAll("#result .auf-tab tr.auf-z")].map((t) => { const m = [...t.innerText.matchAll(/CHF\s([\d’]+\.\d\d)/g)]; return m.length ? parseFloat(m[m.length - 1][1].replace(/’/g, "")) : 0; }).reduce((a, v) => a + v, 0);
+    o.bar = (document.querySelector("#bar") || { innerText: "" }).innerText.replace(/\s+/g, " ").slice(0, 150); o.wer = [S.werArt, JSON.stringify(S.mfg), S.fam, S.gaeste]; o.tot = (document.querySelector("#result .big") || { innerText: "" }).innerText;
+    return o;
+  });
+  ok("Sonderbuchung mit Geschwistern: jede Zeile mit Übernachtung (Anteil an CHF 600.– pro Nacht), nicht nur Reinigung", r.rows.length >= 2 && r.rows.every((t) => /Übernachtung \d+ Nächte/.test(t) && /Nacht 1 \(07\.01\.\) · 4 Personen \(CHF 600\.– ÷ 4\)/.test(t)), JSON.stringify([r.rows, r.bar, r.wer]));
+  ok("Sonderbuchung mit Geschwistern: jede Partei trägt ihren Anteil Reinigung (4 Personen, CHF 120 = je Paar CHF 60)", r.rows.length >= 2 && r.rows.every((t) => /Reinigung.*CHF 60\.0\d/.test(t)), JSON.stringify(r.rows));
+  ok("Sonderbuchung mit Geschwistern: Summe der Zeilen = Total", /1.\d{3}/.test(r.tot) && Math.abs(r.sum - parseFloat(r.tot.replace(/[^\d.]/g, ""))) < 0.5, r.sum + " " + r.tot);
+  ok("Sonderbuchung mit Geschwistern: keine Fehler", p.fehler.length === 0, p.fehler.join("|"));
+  await p.ctx.close();
+}
+
+async function tWeltcup(b) {
+  const p = await seite(b, { ls: kind("Manuel"), heute: "2026-11-27", familie: { liste: { Manuel: { p: "Sarah", k: [] } } } });
+  const r = await p.evaluate(async () => {
+    const w = (ms) => new Promise((z) => setTimeout(z, ms)); const o = {};
+    sondStart({ id: "w", name: "Manuel", arr: "2028-01-07", dep: "2028-01-10", t: 1, pa: true, preis: 600, reinB: 0, kt: false, notfall: true }); await w(300);
+    S.werArt = EIGEN; S.famSel = ["Sarah"]; S.ichMit = true; S.gaeste = 5; S.reinig = REINIG[0]; S.zimmer = "Nein"; S.spar = "Nein"; S.waesche = S.waesche || "Persönlich bringen";
+    const f = (v, n, a, b2) => Object.assign({ vorname: v, name: n, geschlecht: "w", geb: "1990-01-01", nat: "Schweiz" }, a ? { an: a, ab: b2 } : {});
+    localStorage.setItem("tm2t_gmEntwurf", JSON.stringify({ k: gmEntwurfKeyJetzt(), l: [f("A", "Aa"), f("B", "Bb"), f("C", "Cc"), f("D", "Dd", "2028-01-07", "2028-01-09"), f("E", "Ee", "2028-01-08", "2028-01-10")] })); normalize(); render(); await w(400);
+    for (let i = 0; i < 6; i++) { const ok1 = document.querySelector(".gm-pt-ok"); if (ok1) { ok1.click(); await w(300); } }
+    o.rows = [...document.querySelectorAll("#result .auf-tab tr.auf-d")].map((t) => t.innerText.replace(/\s+/g, " "));
+    o.zr = [...document.querySelectorAll("#result .auf-tab tr.auf-z")].map((t) => t.innerText.replace(/\s+/g, " ")); o.tot = (document.querySelector("#result .big") || { innerText: "" }).innerText;
+    const text = "Gesendet am Mo 26.11.2026, 18:27 Uhr. App-Version x.\nFreund/in 4: Fr 7.01.2028 bis So 9.01.2028 (2 Nächte)\nFreund/in 5: Sa 8.01.2028 bis Mo 10.01.2028 (2 Nächte)\n#Preisberechnung\n" + SNAP_BER.join("\n"), hh = rechAufHtml(text, { name: "Manuel", arr: "2028-01-07", dep: "2028-01-10", betrag: 1800, rechnung: text, bestaetigt: "2026-11-26T12:00" }), dd = document.createElement("div"); dd.innerHTML = hh || ""; o.gesp = [...dd.querySelectorAll("tr.auf-d")].map((q) => q.innerText.replace(/\s+/g, " ")).join(" | ");
+    const rh = (extra) => { SOND_F = Object.assign(SOND_LEER(), { arr: "2028-01-07", dep: "2028-01-10", preis: "600", rhP: ["6", "7", "6"] }, extra); return sondRech(SOND_F).replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); };
+    o.rh = rh({ notfall: true }); o.rh2 = rh({ notfall: false }); o.rh3 = rh({ notfall: true, rhP: ["4", "", ""] }); o.rh4 = rh({ preis: "570", notfall: true });
+    return o;
+  });
+  const all = r.rows.join(" | ");
+  ok("Weltcup (D Nacht 1+2, E Nacht 2+3): A, B, C zahlen je 285.75 (100 + 85.71 + 100, auf 5 Rappen)", (all.match(/3 Nächte ?CHF 285\.75/g) || []).length === 3, all);
+  ok("Weltcup: aufgeschlüsselt pro Nacht (Nacht 1: 6 Personen CHF 600 ÷ 6, Nacht 2: 7 Personen CHF 600 ÷ 7) und Partei «6 Nächte (2 Personen × 3 Nächte)»", /6 Nächte \(2 Personen × 3 Nächte\)/.test(all) && /Nacht 1 \(07\.01\.\) · 6 Personen \(CHF 600\.– ÷ 6\)/.test(all) && /Nacht 2 \(08\.01\.\) · 7 Personen \(CHF 600\.– ÷ 7\)/.test(all), all.slice(0, 400));
+  ok("Weltcup: auch die Familie wird auf 5 Rappen gerundet (571.43 → 571.45)", /Ich \(Manuel\) & SarahCHF 571\.45/.test(all), all.slice(0, 120));
+  ok("Weltcup gespeichert (Verwaltung): gleiche Aufschlüsselung pro Nacht, Familie «6 Nächte (2 Personen × 3 Nächte)», D nur 2 Nächte", /6 Nächte \(2 Personen × 3 Nächte\)/.test(r.gesp) && /Nacht 2 \(08\.01\.\) · 7 Personen \(CHF 600\.– ÷ 7\)/.test(r.gesp) && /2 Nächte ?CHF 185\.75/.test(r.gesp), r.gesp.slice(1000, 2600));
+  const rap = (s2) => (String(s2).match(/CHF\s[\d’]+\.(\d\d)/g) || []).map((m) => m.slice(-2)).filter((v) => !/[05]$/.test(v));
+  ok("Weltcup: alle Beträge in den Zeilen (Rechner und gespeichert) auf 5 Rappen (.00 oder .05, nie .03)", rap(all).length === 0 && rap(r.gesp).length === 0, JSON.stringify([rap(all), rap(r.gesp)]));
+  ok("Weltcup: D und E mit 2 Nächten zahlen je CHF 185.75", (all.match(/2 Nächte ?CHF 185\.75/g) || []).length === 2, all);
+  ok("Weltcup: die Familie (2 Personen) zahlt 571.45, das Total ist 3 × CHF 600", /571\.45/.test(all) && /1.800/.test(r.tot), r.tot + " " + all.slice(0, 200));
+  ok("Rechenhilfe 6, 7, 6 Personen: je 100.00 / 85.71 / 100.00, alle Nächte 285.75, Total 1’800", /100\.00/.test(r.rh) && /85\.71/.test(r.rh) && /285\.75/.test(r.rh) && /1.800/.test(r.rh), r.rh);
+  ok("Rechenhilfe mit Notfall: ohne erste Nacht 185.75, ohne letzte Nacht 185.75", /185\.75/.test(r.rh) && /erste Nacht auslässt/.test(r.rh), r.rh);
+  ok("Rechenhilfe ohne Notfall: keine Zeile für ausgelassene Nächte", !/auslässt/.test(r.rh2) && /Wer alle 3 Nächte bleibt/.test(r.rh2), r.rh2);
+  ok("Rechenhilfe: 4 Personen in Nacht 1 = je 150.00", /4 Personen, je CHF 150\.00/.test(r.rh3) && /niemand eingetragen/.test(r.rh3), r.rh3);
+  ok("Rechenhilfe: Pauschale 570 statt 600 (Verhandeln): Total 1’710", /1.710/.test(r.rh4) && /95\.00/.test(r.rh4), r.rh4);
+  ok("Weltcup: keine Fehler", p.fehler.length === 0, p.fehler.join("|"));
+  await p.ctx.close();
+}
+
+async function tVorlageForm(b) {
+  const p = await seite(b, { ls: papiLs, papi: true });
+  const r = await p.evaluate(async () => {
+    const w = (ms) => new Promise((z) => setTimeout(z, ms)); const o = {};
+    SOND_F = SOND_LEER(); PERS_STAND.set("__sond", true); bestZeigen(); await w(300);
+    const d = document.querySelector('details.pers[data-pers="__sond"]'); if (d) d.open = true;
+    const q = (k, i) => document.querySelector('#bestKasten [data-sf="' + k + '"]' + (i !== undefined ? '[data-ri="' + i + '"]' : ""));
+    o.da = !!q("notfall") && !!document.getElementById("sondRhIn") && !q("satz"); o.l0 = document.getElementById("sondRhOut").innerText;
+    const set = (k, v, i) => { const e = q(k, i); if (e.type === "checkbox") { e.checked = v; e.dispatchEvent(new Event("change", { bubbles: true })); } else { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } };
+    set("preis", "600"); o.l1 = document.getElementById("sondRhOut").innerText;
+    set("arr", "2028-01-07"); set("dep", "2028-01-10"); o.felder = document.querySelectorAll('#bestKasten [data-sf="rhP"]').length;
+    set("rhP", "6", 0); set("rhP", "7", 1); set("rhP", "6", 2); o.aus = document.getElementById("sondRhOut").innerText.replace(/\s+/g, " "); o.behalten = q("rhP", 1).value;
+    set("notfall", true); o.an = document.getElementById("sondRhOut").innerText.replace(/\s+/g, " ");
+    buchungenAn({ buchungen: [], vorlagen: [{ id: "x", name: "Manuel", arr: "2028-01-07", dep: "2028-01-10", pa: true, preis: 600, reinB: 0, kt: true, notfall: true, t: "" }, { id: "y", name: "Manuel", arr: "2028-02-07", dep: "2028-02-10", pa: true, preis: 600, t: "" }] });
+    o.v = VORL.map((v) => v.notfall);
+    return o;
+  });
+  ok("Vorlage: Kästchen «Notfall» und Rechenhilfe da, kein Feld «Preis pro Person» mehr", r.da, JSON.stringify(r.da));
+  ok("Rechenhilfe sagt, was fehlt (Pauschale, dann Daten)", /Pauschale/.test(r.l0) && /Anreise und Abreise/.test(r.l1), r.l0 + " | " + r.l1);
+  ok("Rechenhilfe: nach den Daten ein Feld «Personen» pro Nacht (3 Stück), Eingabe bleibt stehen", r.felder === 3 && r.behalten === "7", JSON.stringify([r.felder, r.behalten]));
+  ok("Rechenhilfe 6, 7, 6: Beträge und Total, mit Notfall zusätzliche Zeile", /85\.71/.test(r.aus) && /1.800/.test(r.aus) && !/auslässt/.test(r.aus) && /auslässt/.test(r.an), r.aus + " | " + r.an);
+  ok("Vorlagen laden den Notfall-Schalter (alte ohne = aus)", JSON.stringify(r.v) === "[true,false]", JSON.stringify(r.v));
+  ok("Vorlage-Formular: keine Fehler", p.fehler.length === 0, p.fehler.join("|"));
   await p.ctx.close();
 }
 
@@ -261,6 +340,15 @@ async function tFamRabatt(b) {
     return o;
   });
   ok("Familie mit Kind: Name «mit Mael», Nächte 9 (3 + 3 + 3) für den Familienpreis, Familienrabatt", /Ich \(Manuel\) & Sarah mit Mael/.test(r.aufD) && /9 Nächte \(3 \+ 3 \+ 3\) für CHF 210\.00/.test(r.aufD) && /Ohne Familienpreis: 9 × CHF 70\.00 = CHF 630\.00, Familienrabatt CHF 420\.00/.test(r.aufD), r.aufD.slice(0, 300));
+}
+async function tSummen(b) {   // Summen aller Buchungen in «Einnahmen» (3.41.0.0)
+  const bu = { buchungen: [
+    { name: "Manuel", arr: "2027-01-04", dep: "2027-01-07", pers: 5, betrag: 1000, rechnung: "Anreise\tMo\nFreunde\t3\nReinigung\tCHF 240.–\nKurtaxe Adelboden für die Freunde\tCHF 15.60\nTotal laut Rechner\tCHF 1000.–", bestaetigt: "2026-11-26T12:52" },
+    { name: "Jerome", arr: "2026-05-06", dep: "2026-05-09", pers: 2, betrag: 500, rechnung: "Anreise\tMo\nTotal laut Rechner\tCHF 500.–", bestaetigt: "2026-04-01T12:52", bezahlt: "2026-05-20" }], logbuch: [] };
+  const p = await seite(b, { papi: true, heute: "2026-11-30", buchungen: bu });
+  const r = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = summenHtml((n) => String(n || "–")); return { det: !!d.querySelector("details.einn-sum"), zu: !d.querySelector("details").open, t: [...d.querySelectorAll("tbody tr")].map((t) => [...t.children].map((c) => c.textContent.trim()).join(" ")) }; });
+  ok("Summen: einklappbar (zu), Offen/Bezahlt/Gesamt stimmen", r.det && r.zu && /^Offen \(1\) 3 240 15\.6 1015\.6/.test(r.t[0]) && /^Bezahlt \(1\) 3 – – 500/.test(r.t[1]) && /^Gesamt \(2\) 6 240 15\.6 1515\.6/.test(r.t[2]) && p.fehler.length === 0, JSON.stringify(r.t) + p.fehler.join("|"));
+  await p.ctx.close();
 }
 async function tFamEigen(b) {
   const p = await seite(b, { ls: kind("Manuel"), heute: "2026-11-27", familie: { liste: { Manuel: { p: "Sarah", k: [] } } } });
@@ -456,7 +544,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
