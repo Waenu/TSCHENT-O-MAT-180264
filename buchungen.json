@@ -32,10 +32,6 @@
   "logbuch": [
     {
       "t": "2026-11-04T19:49",
-      "text": "Entfernt: Manuel, Do 26.11.2026 bis So 29.11.2026"
-    },
-    {
-      "t": "2026-11-04T19:49",
       "text": "Entfernt: Miriam, Sa 14.08.2027 bis So 22.08.2027"
     },
     {
@@ -829,8 +825,25 @@
     {
       "t": "2026-11-30T17:57",
       "text": "Vorlage gelöscht: Manuel, 2027-01-07 bis 2027-01-10"
+    },
+    {
+      "t": "2026-11-30T17:58",
+      "text": "Vorlage für Manuel: 2027-01-07 bis 2027-01-10, geänderte Preise: CHF 600.– pro Nacht für die ganze Wohnung, mit Reinigung (CHF 120.– pro Aufenthalt), Kurtaxe für Freunde wie üblich"
     }
   ],
   "reinigung": [],
-  "vorlagen": []
+  "vorlagen": [
+    {
+      "id": "mx3ii7cu",
+      "name": "Manuel",
+      "arr": "2027-01-07",
+      "dep": "2027-01-10",
+      "pa": true,
+      "preis": 600,
+      "reinB": 120,
+      "kt": true,
+      "notfall": false,
+      "t": "2026-11-30T17:58"
+    }
+  ]
 }
