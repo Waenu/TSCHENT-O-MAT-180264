@@ -352,8 +352,14 @@ async function tSummen(b) {   // Summen aller Buchungen in «Einnahmen» (3.41.0
 }
 async function tTokWaechter(b) {   // Token-Wächter (3.42.0.0)
   const tok = "github_pat_" + "A".repeat(30);
-  const mk = async (ab, status) => { const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: ab }, heute: "2026-12-01", api: (u) => (/repos\/Waenu\/TSCHENT-O-MAT-Test\/contents\/einstellungen\.json/.test(u) ? { status } : null) }); await p.waitForTimeout(2200); const t = await p.evaluate(() => { const e = document.getElementById("tokWarn"); return e.hidden ? "" : e.innerText.replace(/\s+/g, " "); }); await p.ctx.close(); return { t, f: p.fehler.join("|") }; };
-  let r = await mk("2027-11-01", 200); ok("Token-Wächter: gültig, Datum weit weg → grüner Hinweis", /Token gültig bis/.test(r.t) && !/erneuern/.test(r.t), r.t + r.f);
+  const mk = async (ab, status) => { const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: ab }, heute: "2026-12-01", api: (u) => (/repos\/Waenu\/TSCHENT-O-MAT-Test\/contents\/einstellungen\.json/.test(u) ? { status } : null) }); await p.waitForTimeout(2200); const t = await p.evaluate(() => { const e = document.getElementById("tokWarn"), d = document.createElement("div"); d.innerHTML = tokVerwHtml(); return (e.hidden ? "[Startseite aus] " : "") + e.innerText.replace(/\s+/g, " ") + " || " + d.textContent.replace(/\s+/g, " "); }); await p.ctx.close(); return { t, f: p.fehler.join("|") }; };
+  let r = await mk("2027-11-01", 200); ok("Token-Wächter: gültig, Datum weit weg → Startseite ruhig, Stand in der Verwaltung", /\[Startseite aus\]/.test(r.t) && /Token gültig bis/.test(r.t) && /alles in Ordnung/.test(r.t), r.t + r.f);
+  {
+    const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-11-01" }, heute: "2026-12-01", api: (u) => (/contents\/einstellungen/.test(u) ? { status: 200 } : null) });
+    const h = await p.evaluate(async () => { document.getElementById("bestKasten").hidden = false; bestZeigen(); await new Promise((z) => setTimeout(z, 300)); const k = document.getElementById("bestKasten").innerHTML; return { da: /Token und Abgleich/.test(k), ok: /alles in Ordnung/.test(k) }; });
+    ok("Token-Wächter: Abschnitt «Token und Abgleich» steht in der Verwaltung", h.da && h.ok && p.fehler.length === 0, JSON.stringify(h) + p.fehler.join("|"));
+    await p.ctx.close();
+  }
   r = await mk("2026-12-10", 200); ok("Token-Wächter: noch 9 Tage → Warnung und Knopf", /läuft in 9 Tagen ab/.test(r.t) && /erneuern/.test(r.t), r.t);
   r = await mk("2026-11-20", 200); ok("Token-Wächter: Datum vorbei → rot", /abgelaufen/.test(r.t), r.t);
   r = await mk("", 200); ok("Token-Wächter: ohne Datum → Hinweis zum Eintragen", /Ablaufdatum/.test(r.t), r.t);
@@ -361,8 +367,8 @@ async function tTokWaechter(b) {   // Token-Wächter (3.42.0.0)
   {
     const alt = new Date(Date.now() - 6 * 3600000).toISOString(), neu = new Date(Date.now() - 20 * 60000).toISOString();
     const lauf = (belegung, sync) => (u) => /contents\/einstellungen/.test(u) ? { status: 200 } : /workflows\/belegung\.yml\/runs/.test(u) ? { body: { workflow_runs: belegung ? [belegung] : [] } } : /workflows\/gaeste-sync\.yml\/runs/.test(u) ? { body: { workflow_runs: sync ? [sync] : [] } } : null;
-    const lauf2 = async (a) => { const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-11-01" }, heute: "2026-12-01", api: lauf(a.b, a.s) }); const t = await p.evaluate(async () => { window.TEST_MODUS = false; TOK_ZEIT = 0; await tokWaechter(true); return document.getElementById("tokWarn").innerText.replace(/\s+/g, " "); }); await p.ctx.close(); return t; };
-    let t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: neu } }); ok("Token-Wächter: Belegung vor 20 Minuten gelaufen → grün", /Belegung aus Airbnb: läuft/.test(t) && !/🔴/.test(t), t);
+    const lauf2 = async (a) => { const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-11-01" }, heute: "2026-12-01", api: lauf(a.b, a.s) }); const t = await p.evaluate(async () => { window.TEST_MODUS = false; TOK_ZEIT = 0; await tokWaechter(true); const d = document.createElement("div"); d.innerHTML = tokVerwHtml(); return (document.getElementById("tokWarn").hidden ? "[Startseite aus] " : "") + document.getElementById("tokWarn").innerText.replace(/\s+/g, " ") + " || " + d.textContent.replace(/\s+/g, " "); }); await p.ctx.close(); return t; };
+    let t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: neu } }); ok("Token-Wächter: Belegung vor 20 Minuten gelaufen → grün, Startseite ruhig", /\[Startseite aus\]/.test(t) && /Belegung aus Airbnb: läuft/.test(t) && !/🔴/.test(t), t);
     t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: alt } }); ok("Token-Wächter: Belegung seit 6 Stunden nicht gelaufen → rot", /seit 6 Stunden kein Lauf/.test(t) && /erneuern/.test(t), t);
     t = await lauf2({ b: { status: "completed", conclusion: "failure", updated_at: neu } }); ok("Token-Wächter: Lauf fehlgeschlagen → rot", /fehlgeschlagen/.test(t), t);
     t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: neu }, s: { status: "completed", conclusion: "failure", updated_at: neu } }); ok("Token-Wächter: Kalender-Abgleich fehlgeschlagen → rot", /Kalender-Abgleich: letzter Lauf fehlgeschlagen/.test(t), t);
@@ -372,7 +378,7 @@ async function tTokWaechter(b) {   // Token-Wächter (3.42.0.0)
     const k0 = await p.evaluate(() => document.getElementById("tokWarnKnopf") ? document.getElementById("tokWarnKnopf").innerText.trim() : "");
     await p.evaluate(() => { tokZeigen(true); document.getElementById("tokAbIn").value = "2027-10-10"; document.getElementById("tokSave").click(); });
     await p.waitForTimeout(800);
-    const r2 = await p.evaluate(() => ({ ab: localStorage.getItem("tm2t_tokAb"), tok: localStorage.getItem("tm2t_token"), w: document.getElementById("tokWarn").innerText.replace(/\s+/g, " ") }));
+    const r2 = await p.evaluate(() => ({ ab: localStorage.getItem("tm2t_tokAb"), tok: localStorage.getItem("tm2t_token"), w: (() => { const d = document.createElement("div"); d.innerHTML = tokVerwHtml(); return d.textContent.replace(/\s+/g, " "); })() }));
     ok("Token-Wächter: Datum allein speichern (ohne Token), Token bleibt, Knopf «Ablaufdatum eintragen»", /Ablaufdatum eintragen/.test(k0) && r2.ab === "2027-10-10" && r2.tok === tok && /gültig bis/.test(r2.w), k0 + " " + JSON.stringify(r2));
     await p.ctx.close();
   }

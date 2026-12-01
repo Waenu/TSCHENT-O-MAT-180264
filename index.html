@@ -1736,7 +1736,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.42.0.1";
+let VERSION = "3.42.0.2";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -8235,6 +8235,7 @@ function bestZeigen() {
       s += '<div class="ps-abst"></div>' + persTitel("__reinigung", "🧽 Reinigungstermine", r0 ? "nächste: " + esc(fmtTag(r0.frueh)) + (r0.art === "spanne" && r0.spaet ? " bis " + esc(fmtTag(r0.spaet)) : "") : "keine geplant", 0, false, false, PERS_STAND.get("__reinigung") === true, reinigungsListeHtml()); }
     s += '<div class="ps-abst"></div>' + sondHtml();   // Sonderbuchungen (seit 3.14.0.0)
     s += '<div class="ps-abst"></div>' + schalterHtml();   // Schalter (seit 3.30.0.0)
+    { const tv = tokVerwHtml(); if (tv) s += '<div class="ps-abst"></div>' + tv; }   // Token und Abgleich (seit 3.42.0.2)
     // Block «Weiteres»: offene Anfragen, Weihnachtssperre und alles zum Nachschlagen
     const xo = xmasOffen(), fremd = BUCH.filter((x) => ABS.indexOf(x.name) < 0).sort((p, q) => (p.arr < q.arr ? -1 : 1));   // fremd: Buchung ohne bekannten Namen (sollte nicht vorkommen)
     const nW = (xo.length ? 1 : 0) + fremd.reduce((n, x) => n + aufgZahl(x), 0);
@@ -8473,21 +8474,30 @@ let TOK_ZEIT = 0;
 const tokAb = () => { try { const v = localStorage.getItem("tm2_tokAb") || ""; return DKEY.test(v) ? v : ""; } catch (e) { return ""; } };
 function tokTage() { const a = tokAb(); return a ? diffDays(heuteKey(), a) : null; }   // Tage bis zum Ablauf, null = Datum unbekannt
 function tokFarbe(el, art) { el.style.borderColor = art === "rot" ? "var(--rot)" : art === "gelb" ? "var(--gelb)" : "var(--done-line, var(--line))"; }
-function tokWarnZeigen(st) {   // st: {pruef: "ok"|"abgelaufen"|"recht"|"offen", lauf: [{name, ok, zeit, text}]}
+let TOK_LETZT = null, TOK_SIG = "";
+function tokWarnZeigen(st) {   // st: {pruef: "ok"|"abgelaufen"|"recht"|"offen", lauf: [{name, ok, zeit, text}]}; Warnung auf der Startseite, der Normalfall steht in der Verwaltung (seit 3.42.0.2)
   const el = document.getElementById("tokWarn"); if (!el) return;
   const papi = !!TOKEN && TOKEN !== "test" && !ABSENDER && !MAMI;
-  if (!papi) { el.hidden = true; return; }
+  if (!papi) { el.hidden = true; TOK_LETZT = null; return; }
   const t = tokTage(), z = [];
-  let art = "ok";
-  if (st && st.pruef === "abgelaufen") { z.push("🔴 <b>Dein GitHub-Token wird nicht mehr akzeptiert.</b> Er ist abgelaufen oder gelöscht. Du kannst nichts mehr speichern, bis du einen neuen einträgst."); art = "rot"; }
-  else if (st && st.pruef === "recht") { z.push("🟠 <b>Der Token hat keinen Zugriff auf dieses Repo.</b> Prüfe «Only select repositories» und «Contents: Read and write»."); art = "gelb"; }
-  else if (t !== null && t < 0) { z.push("🔴 <b>Dein Token ist laut deinem Eintrag am " + esc(fmtTag(tokAb())) + " abgelaufen.</b>"); art = "rot"; }
-  else if (t !== null && t <= 14) { z.push("🟡 <b>Dein Token läuft in " + t + (t === 1 ? " Tag" : " Tagen") + " ab</b> (" + esc(fmtTag(tokAb())) + "). Erzeuge rechtzeitig einen neuen."); art = "gelb"; }
-  else if (t === null) { z.push("ℹ️ Trage das Ablaufdatum deines Tokens ein, dann warnt dich die App 14 Tage vorher."); art = "gelb"; }
+  let art = "ok", kurz = "alles in Ordnung";
+  if (st && st.pruef === "abgelaufen") { z.push("🔴 <b>Dein GitHub-Token wird nicht mehr akzeptiert.</b> Er ist abgelaufen oder gelöscht. Du kannst nichts mehr speichern, bis du einen neuen einträgst."); art = "rot"; kurz = "Token abgelaufen"; }
+  else if (st && st.pruef === "recht") { z.push("🟠 <b>Der Token hat keinen Zugriff auf dieses Repo.</b> Prüfe «Only select repositories» und «Contents: Read and write»."); art = "gelb"; kurz = "Token ohne Zugriff"; }
+  else if (t !== null && t < 0) { z.push("🔴 <b>Dein Token ist laut deinem Eintrag am " + esc(fmtTag(tokAb())) + " abgelaufen.</b>"); art = "rot"; kurz = "Token abgelaufen"; }
+  else if (t !== null && t <= 14) { z.push("🟡 <b>Dein Token läuft in " + t + (t === 1 ? " Tag" : " Tagen") + " ab</b> (" + esc(fmtTag(tokAb())) + "). Erzeuge rechtzeitig einen neuen."); art = "gelb"; kurz = "läuft in " + t + (t === 1 ? " Tag" : " Tagen") + " ab"; }
+  else if (t === null) { z.push("ℹ️ Trage das Ablaufdatum deines Tokens ein, dann warnt dich die App 14 Tage vorher."); art = "gelb"; kurz = "Ablaufdatum fehlt"; }
   else z.push("✅ Token gültig bis " + esc(fmtTag(tokAb())) + " (noch " + t + " Tage).");
-  if (st && st.lauf) st.lauf.forEach((l) => { z.push((l.ok ? "✅ " : "🔴 ") + esc(l.name) + ": " + esc(l.text)); if (!l.ok && art === "ok") art = "rot"; });
-  el.innerHTML = z.map((x) => "<p class=\"hint\" style=\"margin:4px 0\">" + x + "</p>").join("") + (art !== "ok" ? '<button type="button" class="btn" id="tokWarnKnopf">' + (art === "gelb" && t === null && !(st && (st.pruef === "recht")) ? "🔑 Ablaufdatum eintragen" : "🔑 Token erneuern") + "</button>" : "");
-  tokFarbe(el, art); el.hidden = false;
+  if (st && st.lauf) st.lauf.forEach((l) => { z.push((l.ok ? "✅ " : "🔴 ") + esc(l.name) + ": " + esc(l.text)); if (!l.ok) { if (art === "ok") { art = "rot"; kurz = "Abgleich gestört"; } } });
+  const pr = (x) => "<p class=\"hint\" style=\"margin:4px 0\">" + x + "</p>", datum = art === "gelb" && t === null && !(st && st.pruef === "recht");
+  TOK_LETZT = { art, kurz, zeilen: z.map(pr).join(""), knopf: '<button type="button" class="btn" id="tokWarnKnopf">' + (art === "ok" ? "🔑 Token und Ablaufdatum ändern" : datum ? "🔑 Ablaufdatum eintragen" : "🔑 Token erneuern") + "</button>" };
+  el.innerHTML = TOK_LETZT.zeilen + TOK_LETZT.knopf;
+  tokFarbe(el, art); el.hidden = art === "ok";
+  const sig = art + "|" + TOK_LETZT.zeilen; if (sig !== TOK_SIG) { TOK_SIG = sig; try { if (typeof bestZeigen === "function" && !document.getElementById("bestKasten").hidden) bestZeigen(); } catch (e) {} }
+}
+function tokVerwHtml() {   // Abschnitt «Token und Abgleich» in der Verwaltung (seit 3.42.0.2, Wänu)
+  if (!TOK_LETZT || !TOKEN || TOKEN === "test") return "";
+  const L = TOK_LETZT;
+  return persTitel("__token", "🔑 Token und Abgleich", (L.art === "ok" ? "✅ " : L.art === "rot" ? "🔴 " : "🟡 ") + esc(L.kurz), L.art === "gelb" ? 1 : 0, L.art === "rot", false, PERS_STAND.get("__token") === true, L.zeilen + L.knopf);
 }
 async function tokWaechter(vonHand) {   // höchstens alle 30 Minuten: Token gültig? Läuft die stündliche Belegung?
   if (!TOKEN || TOKEN === "test" || ABSENDER || MAMI) { tokWarnZeigen(null); return; }
@@ -8511,7 +8521,7 @@ async function tokWaechter(vonHand) {   // höchstens alle 30 Minuten: Token gü
   } catch (e) {}
   tokWarnZeigen(st);
 }
-document.getElementById("tokWarn").addEventListener("click", (e) => { if (e.target.closest("#tokWarnKnopf")) { tokZeigen(true); const p = document.getElementById("tokPanel"); if (p && p.scrollIntoView) p.scrollIntoView({ block: "center" }); } });
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#tokWarnKnopf")) { tokZeigen(true); const p = document.getElementById("tokPanel"); if (p && p.scrollIntoView) p.scrollIntoView({ block: "center" }); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { ansichtPruefen(); syncAnstossen(false); tokWaechter(false); } });
 document.getElementById("btnAnsichten").addEventListener("click", () => {
   zeigAns = !zeigAns;

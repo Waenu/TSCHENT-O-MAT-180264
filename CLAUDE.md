@@ -367,3 +367,4 @@ Erledigt: Haftung, Bedingungen, Stornierung als Kapitel, gelber Hilfeknopf (2.11
 - 3.41.0.0 (Wänu 30.11.2026): Einnahmen: einklappbare «Summen aller Buchungen» (Nächte, Reinigung, Taxe, Total; offen, bezahlt, gesamt). Einzelheiten in der CLAUDE.md der Testversion.
 - 3.41.0.1 (Wänu 30.11.2026): Startseite: Kachel heisst fest «Buchen», der Monatsspruch steht klein darunter.
 - 3.42.0.0 und 3.42.0.1 (Wänu 1.12.2026): Token-Wächter (Ablaufdatum von Hand, auch ohne neuen Token speicherbar, Vorwarnung 14 Tage, Prüfung beim Start, Stand von Belegung und Kalender-Abgleich). Einzelheiten in der CLAUDE.md der Testversion.
+- 3.42.0.2 (Wänu 1.12.2026): Token-Wächter: Normalzustand im Abschnitt «🔑 Token und Abgleich» der Verwaltung, der Streifen auf der Startseite nur noch bei gelb oder rot.
