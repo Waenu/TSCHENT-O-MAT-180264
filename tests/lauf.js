@@ -350,6 +350,34 @@ async function tSummen(b) {   // Summen aller Buchungen in «Einnahmen» (3.41.0
   ok("Summen: einklappbar (zu), Offen/Bezahlt/Gesamt stimmen", r.det && r.zu && /^Offen \(1\) 3 240 15\.6 1015\.6/.test(r.t[0]) && /^Bezahlt \(1\) 3 – – 500/.test(r.t[1]) && /^Gesamt \(2\) 6 240 15\.6 1515\.6/.test(r.t[2]) && p.fehler.length === 0, JSON.stringify(r.t) + p.fehler.join("|"));
   await p.ctx.close();
 }
+async function tTokWaechter(b) {   // Token-Wächter (3.42.0.0)
+  const tok = "github_pat_" + "A".repeat(30);
+  const mk = async (ab, status) => { const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: ab }, heute: "2026-12-01", api: (u) => (/repos\/Waenu\/TSCHENT-O-MAT-Test\/contents\/einstellungen\.json/.test(u) ? { status } : null) }); await p.waitForTimeout(2200); const t = await p.evaluate(() => { const e = document.getElementById("tokWarn"); return e.hidden ? "" : e.innerText.replace(/\s+/g, " "); }); await p.ctx.close(); return { t, f: p.fehler.join("|") }; };
+  let r = await mk("2027-11-01", 200); ok("Token-Wächter: gültig, Datum weit weg → grüner Hinweis", /Token gültig bis/.test(r.t) && !/erneuern/.test(r.t), r.t + r.f);
+  r = await mk("2026-12-10", 200); ok("Token-Wächter: noch 9 Tage → Warnung und Knopf", /läuft in 9 Tagen ab/.test(r.t) && /erneuern/.test(r.t), r.t);
+  r = await mk("2026-11-20", 200); ok("Token-Wächter: Datum vorbei → rot", /abgelaufen/.test(r.t), r.t);
+  r = await mk("", 200); ok("Token-Wächter: ohne Datum → Hinweis zum Eintragen", /Ablaufdatum/.test(r.t), r.t);
+  r = await mk("2027-11-01", 401); ok("Token-Wächter: GitHub meldet 401 → rot trotz Datum", /nicht mehr akzeptiert/.test(r.t) && /erneuern/.test(r.t), r.t);
+  {
+    const alt = new Date(Date.now() - 6 * 3600000).toISOString(), neu = new Date(Date.now() - 20 * 60000).toISOString();
+    const lauf = (belegung, sync) => (u) => /contents\/einstellungen/.test(u) ? { status: 200 } : /workflows\/belegung\.yml\/runs/.test(u) ? { body: { workflow_runs: belegung ? [belegung] : [] } } : /workflows\/gaeste-sync\.yml\/runs/.test(u) ? { body: { workflow_runs: sync ? [sync] : [] } } : null;
+    const lauf2 = async (a) => { const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-11-01" }, heute: "2026-12-01", api: lauf(a.b, a.s) }); const t = await p.evaluate(async () => { window.TEST_MODUS = false; TOK_ZEIT = 0; await tokWaechter(true); return document.getElementById("tokWarn").innerText.replace(/\s+/g, " "); }); await p.ctx.close(); return t; };
+    let t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: neu } }); ok("Token-Wächter: Belegung vor 20 Minuten gelaufen → grün", /Belegung aus Airbnb: läuft/.test(t) && !/🔴/.test(t), t);
+    t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: alt } }); ok("Token-Wächter: Belegung seit 6 Stunden nicht gelaufen → rot", /seit 6 Stunden kein Lauf/.test(t) && /erneuern/.test(t), t);
+    t = await lauf2({ b: { status: "completed", conclusion: "failure", updated_at: neu } }); ok("Token-Wächter: Lauf fehlgeschlagen → rot", /fehlgeschlagen/.test(t), t);
+    t = await lauf2({ b: { status: "completed", conclusion: "success", updated_at: neu }, s: { status: "completed", conclusion: "failure", updated_at: neu } }); ok("Token-Wächter: Kalender-Abgleich fehlgeschlagen → rot", /Kalender-Abgleich: letzter Lauf fehlgeschlagen/.test(t), t);
+  }
+  {
+    const p = await seite(b, { ls: { token: tok, papitoken: tok }, heute: "2026-12-01", api: (u) => (/contents\/einstellungen/.test(u) ? { status: 200 } : null) });
+    const k0 = await p.evaluate(() => document.getElementById("tokWarnKnopf") ? document.getElementById("tokWarnKnopf").innerText.trim() : "");
+    await p.evaluate(() => { tokZeigen(true); document.getElementById("tokAbIn").value = "2027-10-10"; document.getElementById("tokSave").click(); });
+    await p.waitForTimeout(800);
+    const r2 = await p.evaluate(() => ({ ab: localStorage.getItem("tm2t_tokAb"), tok: localStorage.getItem("tm2t_token"), w: document.getElementById("tokWarn").innerText.replace(/\s+/g, " ") }));
+    ok("Token-Wächter: Datum allein speichern (ohne Token), Token bleibt, Knopf «Ablaufdatum eintragen»", /Ablaufdatum eintragen/.test(k0) && r2.ab === "2027-10-10" && r2.tok === tok && /gültig bis/.test(r2.w), k0 + " " + JSON.stringify(r2));
+    await p.ctx.close();
+  }
+  r = await mk("2027-11-01", 404); ok("Token-Wächter: 404 → Hinweis auf fehlenden Zugriff", /keinen Zugriff/.test(r.t), r.t);
+}
 async function tFamEigen(b) {
   const p = await seite(b, { ls: kind("Manuel"), heute: "2026-11-27", familie: { liste: { Manuel: { p: "Sarah", k: [] } } } });
   const r = await p.evaluate(async () => {
@@ -544,7 +572,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();

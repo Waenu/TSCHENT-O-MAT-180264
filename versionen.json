@@ -2,6 +2,44 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.42.0.1",
+      "datum": "2026-12-01",
+      "titel": "Token-Wächter: Ablaufdatum auch ohne neuen Token speichern",
+      "arten": [
+        "Funktion",
+        "Text"
+      ],
+      "punkte": [
+        "Im Token-Dialog genügt das Datum: Ist das Feld für den Token leer und der Token schon gespeichert, wird nur das Ablaufdatum übernommen.",
+        "Der gelbe Streifen ohne Datum hat den Knopf «Ablaufdatum eintragen» statt «Token erneuern»."
+      ]
+    },
+    {
+      "v": "3.42.0.0",
+      "datum": "2026-12-01",
+      "titel": "Token-Wächter: Ablaufdatum, Vorwarnung und Stand der Abgleiche",
+      "arten": [
+        "Funktion"
+      ],
+      "punkte": [
+        "Beim GitHub-Token trägst du neu das Ablaufdatum ein (GitHub gibt es der App nicht weiter). 14 Tage vorher erscheint eine Warnung, danach ein roter Hinweis.",
+        "Beim Start (und höchstens alle 30 Minuten) prüft die App, ob der Token noch gilt. Bei einem abgelaufenen oder gelöschten Token erscheint ein roter Streifen mit Knopf «Token erneuern».",
+        "Der gleiche Streifen zeigt, ob die stündliche Belegung aus Airbnb und der Kalender-Abgleich laufen (letzter Lauf, Fehler, seit Stunden kein Lauf)."
+      ]
+    },
+    {
+      "v": "3.41.0.1",
+      "datum": "2026-11-30",
+      "titel": "Startseite: Kachel heisst «Buchen», Monatsspruch klein darunter",
+      "arten": [
+        "Text",
+        "Layout"
+      ],
+      "punkte": [
+        "Die Kachel mit dem Kalender trägt jetzt den festen Titel «Buchen», damit klar ist, dass sie zum Kalender und Rechner führt. Der Monatsspruch (z. B. «Kuschelzeit: Der perfekte Monat für Entschleunigung. 🔥») steht klein darunter und wechselt wie bisher."
+      ]
+    },
+    {
       "v": "3.41.0.0",
       "datum": "2026-11-30",
       "titel": "Einnahmen: Summen aller Buchungen (offen, bezahlt, gesamt)",
