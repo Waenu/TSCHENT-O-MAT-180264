@@ -368,3 +368,4 @@ Erledigt: Haftung, Bedingungen, Stornierung als Kapitel, gelber Hilfeknopf (2.11
 - 3.41.0.1 (Wänu 30.11.2026): Startseite: Kachel heisst fest «Buchen», der Monatsspruch steht klein darunter.
 - 3.42.0.0 und 3.42.0.1 (Wänu 1.12.2026): Token-Wächter (Ablaufdatum von Hand, auch ohne neuen Token speicherbar, Vorwarnung 14 Tage, Prüfung beim Start, Stand von Belegung und Kalender-Abgleich). Einzelheiten in der CLAUDE.md der Testversion.
 - 3.42.0.2 (Wänu 1.12.2026): Token-Wächter: Normalzustand im Abschnitt «🔑 Token und Abgleich» der Verwaltung, der Streifen auf der Startseite nur noch bei gelb oder rot.
+- 3.42.0.3 (Wänu 2.12.2026): Token-Wächter: Knopf «Token erneuern» nur bei Tokenproblem; Belegung (Kopie im App-Repo) gelb nach 12 h, rot nach 24 h oder Fehler. Start aus der App nicht gebaut: die App liest `/Tschentomat/belegt.json` aus dem alten Repo. Einzelheiten in der CLAUDE.md der Testversion.
