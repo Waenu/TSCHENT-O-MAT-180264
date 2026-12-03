@@ -1736,7 +1736,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.43.0.0";
+let VERSION = "3.43.0.1";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -8503,6 +8503,7 @@ function tokWarnZeigen(st) {   // st: {pruef: "ok"|"abgelaufen"|"recht"|"offen",
   else if (st && st.pruef === "recht") { z.push("🟠 <b>Der Token hat keinen Zugriff auf dieses Repo.</b> Prüfe «Only select repositories» und «Contents: Read and write»."); art = "gelb"; kurz = "Token ohne Zugriff"; }
   else if (t !== null && t < 0) { z.push("🔴 <b>Dein Token ist laut deinem Eintrag am " + esc(fmtTag(tokAb())) + " abgelaufen.</b>"); art = "rot"; kurz = "Token abgelaufen"; }
   else if (t !== null && t <= 14) { z.push("🟡 <b>Dein Token läuft in " + t + (t === 1 ? " Tag" : " Tagen") + " ab</b> (" + esc(fmtTag(tokAb())) + "). Erzeuge rechtzeitig einen neuen."); art = "gelb"; kurz = "läuft in " + t + (t === 1 ? " Tag" : " Tagen") + " ab"; }
+  else if (t === null && TEST_MODUS) { z.push("✅ Token in Ordnung (Testversion: das Ablaufdatum führst du in der laufenden App)."); }
   else if (t === null) { z.push("ℹ️ Trage das Ablaufdatum deines Tokens ein, dann warnt dich die App 14 Tage vorher."); art = "gelb"; kurz = "Ablaufdatum fehlt"; }
   else z.push("✅ Token gültig bis " + esc(fmtTag(tokAb())) + " (noch " + t + " Tage).");
   let lauf = false;   // Problem nur bei einem Lauf (nicht beim Token): seit 3.42.0.3 gelb nach 12 Stunden, rot erst nach 24 Stunden oder bei einem Fehler
