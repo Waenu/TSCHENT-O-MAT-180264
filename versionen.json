@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.42.0.4",
+      "datum": "2026-12-03",
+      "titel": "Token-Wächter meldet sich nur noch bei Problemen",
+      "arten": [
+        "Text"
+      ],
+      "punkte": [
+        "Die Belegung aus Airbnb (Kopie im App-Repo) wird nicht mehr überwacht: GitHub startet ihren Zeitplan oft stundenlang zu spät, und die App liest die Belegung aus dem alten Repo.",
+        "Die Startseite zeigt weiterhin nur dann eine Zeile, wenn der Token abläuft oder nicht mehr geht oder der Kalender-Abgleich fehlschlägt."
+      ]
+    },
+    {
       "v": "3.42.0.3",
       "datum": "2026-12-02",
       "titel": "Token-Wächter: weniger Fehlalarm, Knopf richtig beschriftet",

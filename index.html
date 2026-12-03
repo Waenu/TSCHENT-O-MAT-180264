@@ -1736,7 +1736,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.42.0.3";
+let VERSION = "3.42.0.4";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -8509,7 +8509,7 @@ async function tokWaechter(vonHand) {   // höchstens alle 30 Minuten: Token gü
     const g = await fetch("https://api.github.com/repos/" + GH_REPO + "/contents/einstellungen.json?t=" + Date.now(), { headers: kopf, cache: "no-store" });
     st.pruef = g.status === 401 ? "abgelaufen" : g.status === 403 || g.status === 404 ? "recht" : g.ok ? "ok" : "offen";
     if (g.ok && !TEST_MODUS) {
-      for (const [datei, name, std] of [["belegung.yml", "Belegung aus Airbnb (Kopie im App-Repo)", 12], ["gaeste-sync.yml", "Kalender-Abgleich", 0]]) {
+      for (const [datei, name, std] of [["gaeste-sync.yml", "Kalender-Abgleich", 0]]) {   // seit 3.42.0.4 nur noch dieser Lauf: die Kopie von belegung.yml im App-Repo wird von der App nicht gelesen
         try {
           const q = await fetch("https://api.github.com/repos/" + GH_REPO + "/actions/workflows/" + datei + "/runs?per_page=1&t=" + Date.now(), { headers: kopf, cache: "no-store" });
           if (!q.ok) continue; const j = await q.json(), run = (j.workflow_runs || [])[0];
