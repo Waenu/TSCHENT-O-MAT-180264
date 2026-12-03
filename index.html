@@ -1736,7 +1736,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.42.0.4";
+let VERSION = "3.43.0.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -4080,6 +4080,20 @@ async function syncAnstossen(vonHand) {
     syncZeig("warn", m); syncInfo("⚠️ " + m);
   } finally { SYNC_LAEUFT = false; }
 }
+// Belegung aus Airbnb anstossen (seit 3.43.0.0, Wänu): GitHub startet den stündlichen Zeitplan oft stundenlang zu spät. Papi startet belegung.yml beim Öffnen selbst (höchstens alle 30 Minuten), lädt nach etwa 2 Minuten neu.
+let BELEG_LAEUFT = false;
+async function belegAnstossen(vonHand) {
+  if (!TOKEN || TOKEN === "test" || ABSENDER || MAMI || TEST_MODUS || BELEG_LAEUFT) return;
+  let letzt = 0; try { letzt = Number(localStorage.getItem("tm2_belegZeit")) || 0; } catch (e) {}
+  if (!vonHand && Date.now() - letzt < 1800000) return;
+  BELEG_LAEUFT = true;
+  try { localStorage.setItem("tm2_belegZeit", String(Date.now())); } catch (e) {}
+  try {
+    const r = await fetch("https://api.github.com/repos/" + GH_REPO + "/actions/workflows/belegung.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
+    if (r.ok || r.status === 204) setTimeout(() => { ladeBelegt().then(() => { try { zeichneBalken(); } catch (e) {} try { render(); } catch (e) {} }).catch(() => {}); }, 120000);
+  } catch (e) {}
+  BELEG_LAEUFT = false;
+}
 function gaesteAn(j) {
   if (!j || !Array.isArray(j.gaeste)) return false;
   GAESTE = j.gaeste.filter((x) => x && typeof x.name === "string" && x.name.trim() && DKEY.test(x.arr)).map((x) => ({ arr: x.arr, dep: DKEY.test(x.dep || "") && x.dep > x.arr ? x.dep : "", name: gastKurz(x.name), typ: typNorm(x.typ), kal: x.quelle === "kalender" }));
@@ -4836,17 +4850,21 @@ async function ladeBelegt() {
     BELEGT_AIR = new Set(BELEGT); belegtMischen();
     BELEGT_OK = true; return true;
   };
-  try {
-    const ctl = new AbortController();
-    const to = setTimeout(() => ctl.abort(), 4000);
-    const r = await fetch("/Tschentomat/belegt.json?v=" + Date.now(), { cache: "no-store", signal: ctl.signal });
-    clearTimeout(to);
-    if (!r.ok) throw new Error("http " + r.status);
-    const j = await r.json();
-    if (nimm(j)) { BELEGT_FRISCH = true; try { localStorage.setItem("tm2_belegt", JSON.stringify(j)); } catch (e) {} }
-  } catch (e) {
-    try { const c = localStorage.getItem("tm2_belegt"); if (c) nimm(JSON.parse(c)); } catch (e2) {}
+  // Seit 3.43.0.0: die App liest die eigene belegt.json (Workflow belegung.yml im App-Repo); die alte aus /Tschentomat/ bleibt als Reserve.
+  // Die Testversion liest die der laufenden App (ihr eigenes Repo hat keine aktuelle).
+  const quellen = [TEST_MODUS ? "/TSCHENT-O-MAT-180264/belegt.json" : "belegt.json", "/Tschentomat/belegt.json"];
+  for (const q of quellen) {
+    try {
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(q + "?v=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      if (nimm(j)) { BELEGT_FRISCH = true; try { localStorage.setItem("tm2_belegt", JSON.stringify(j)); } catch (e) {} return; }
+    } catch (e) {}
   }
+  try { const c = localStorage.getItem("tm2_belegt"); if (c) nimm(JSON.parse(c)); } catch (e2) {}
 }
 
 
@@ -8509,7 +8527,7 @@ async function tokWaechter(vonHand) {   // höchstens alle 30 Minuten: Token gü
     const g = await fetch("https://api.github.com/repos/" + GH_REPO + "/contents/einstellungen.json?t=" + Date.now(), { headers: kopf, cache: "no-store" });
     st.pruef = g.status === 401 ? "abgelaufen" : g.status === 403 || g.status === 404 ? "recht" : g.ok ? "ok" : "offen";
     if (g.ok && !TEST_MODUS) {
-      for (const [datei, name, std] of [["gaeste-sync.yml", "Kalender-Abgleich", 0]]) {   // seit 3.42.0.4 nur noch dieser Lauf: die Kopie von belegung.yml im App-Repo wird von der App nicht gelesen
+      for (const [datei, name, std] of [["belegung.yml", "Belegung aus Airbnb", 0], ["gaeste-sync.yml", "Kalender-Abgleich", 0]]) {   // beide Läufe nur bei Fehler (gelb/rot), sonst keine Zeile (Wänu 3.12.2026)
         try {
           const q = await fetch("https://api.github.com/repos/" + GH_REPO + "/actions/workflows/" + datei + "/runs?per_page=1&t=" + Date.now(), { headers: kopf, cache: "no-store" });
           if (!q.ok) continue; const j = await q.json(), run = (j.workflow_runs || [])[0];
@@ -8523,7 +8541,7 @@ async function tokWaechter(vonHand) {   // höchstens alle 30 Minuten: Token gü
   tokWarnZeigen(st);
 }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#tokWarnKnopf")) { tokZeigen(true); const p = document.getElementById("tokPanel"); if (p && p.scrollIntoView) p.scrollIntoView({ block: "center" }); } });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { ansichtPruefen(); syncAnstossen(false); tokWaechter(false); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { ansichtPruefen(); syncAnstossen(false); belegAnstossen(false); tokWaechter(false); } });
 document.getElementById("btnAnsichten").addEventListener("click", () => {
   zeigAns = !zeigAns;
   if (zeigAns) { ZURUECK = null; document.getElementById("zurueck").hidden = true; setHilfe(false); hilfeZuklappen(); setRechner(false); setChem(false); PERS_STAND.clear(); VK_OFFEN.clear(); }   // Verwaltung öffnet immer mit allen Titeln zugeklappt
@@ -9679,6 +9697,7 @@ Promise.all([ladeEinstellungen(), ladeBelegt(), ladeBuchungen(), ladeGaeste()]).
   build(); render(); renderKalender(); aufentZeigen(); bestZeigen();
   gaesteAufraeumen();
   syncAnstossen(false);
+  belegAnstossen(false);
   setTimeout(() => { try { tokWaechter(true); } catch (e) {} }, 1500);
   if (TESTHEUTE) {   // Testleiste (nur im Testmodus)
     const tb = document.createElement("div");

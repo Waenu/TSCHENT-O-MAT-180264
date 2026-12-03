@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.43.0.0",
+      "datum": "2026-12-03",
+      "titel": "Belegung: eigene Datei und Anstoss aus der App",
+      "arten": [
+        "Funktion"
+      ],
+      "punkte": [
+        "Die App liest die Belegung aus ihrer eigenen belegt.json (Workflow im App-Repo). Die alte Datei aus dem Repo Tschentomat bleibt als Reserve, falls die eigene nicht lädt.",
+        "Papi startet die Aktualisierung der Belegung beim Öffnen der App selbst (höchstens alle 30 Minuten), weil GitHub den stündlichen Zeitplan oft stundenlang zu spät startet. Nach etwa 2 Minuten lädt die App die neue Belegung.",
+        "Der Token-Wächter meldet einen fehlgeschlagenen Lauf der Belegung wieder, sonst zeigt er nichts."
+      ]
+    },
+    {
       "v": "3.42.0.4",
       "datum": "2026-12-03",
       "titel": "Token-Wächter meldet sich nur noch bei Problemen",
