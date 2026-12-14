@@ -379,6 +379,78 @@ async function tZurueck(b) {   // Android-Zurück-Taste (3.44.0.0)
   ok("Zurück: keine Fehler", f0.length === 0, f0.join(" | "));
   await p.ctx.close();
 }
+async function tSicherung(b) {   // Sicherung des Zugangs (3.45.0.0)
+  const tok = "github_pat_" + "B".repeat(30);
+  const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01", gmKey: "geheim-1234", eltern: "1" }, heute: "2026-12-14" });
+  await p.evaluate(() => tokZeigen(true));
+  const t = await p.evaluate(() => sichBauen());
+  ok("Sicherung: Text beginnt mit dem Kopf und enthält den Token nur kodiert", t.indexOf("TSCHENT-O-MAT-SICHERUNG-1:") === 0 && t.indexOf("github_pat_") < 0, t.slice(0, 40));
+  const o = await p.evaluate((x) => sichLesen(x), t);
+  ok("Sicherung: Lesen ergibt Token, Datum, Gästeschlüssel und Eltern-Zugang", o && o.t === tok && o.a === "2027-12-01" && o.g === "geheim-1234" && o.e === "1", JSON.stringify(o));
+  // Löschen der Websitedaten nachstellen, dann einfügen
+  await p.evaluate(() => { ["token", "papitoken", "tokAb", "gmKey", "eltern"].forEach((k) => { localStorage.removeItem("tm2t_" + k); localStorage.removeItem("tm2_" + k); }); TOKEN = ""; GM_KEY = ""; ELTERN_GERAET = false; tokZeigen(true); });
+  await p.fill("#sichIn", t.replace(/(.{40})/g, "$1\n")); await p.click("#sichHol"); await warte(p, 300);
+  const r = await p.evaluate(() => ({ tok: TOKEN, gm: GM_KEY, el: ELTERN_GERAET, ab: localStorage.getItem("tm2_tokAb"), ls: localStorage.getItem("tm2_token"), m: document.getElementById("sichMeld").textContent }));
+  ok("Sicherung: Einfügen stellt Token, Datum, Schlüssel und Eltern-Zugang wieder her", r.tok === tok && r.ls === tok && r.gm === "geheim-1234" && r.el === true && r.ab === "2027-12-01" && /Wiederhergestellt/.test(r.m), JSON.stringify(r));
+  await p.fill("#sichIn", "kaputt"); await p.click("#sichHol"); await warte(p, 150);
+  const m2 = await p.evaluate(() => ({ tok: TOKEN, m: document.getElementById("sichMeld").textContent }));
+  ok("Sicherung: Falscher Text wird abgewiesen, der Token bleibt", m2.tok === tok && /keine gültige Sicherung/.test(m2.m), JSON.stringify(m2));
+  const bad = await p.evaluate(() => sichLesen(SICH_KOPF + btoa(JSON.stringify({ t: "zu-kurz" }))));
+  ok("Sicherung: Ungültiger Token in der Sicherung wird abgewiesen", bad === null);
+  await p.evaluate(() => { TOKEN = "test"; GM_KEY = ""; });
+  const leer = await p.evaluate(() => sichBauen());
+  ok("Sicherung: Mit Test-Token gibt es nichts zu sichern", leer === "");
+  ok("Sicherung: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+}
+async function tSicherungKarte(b) {   // wöchentliche Erinnerung und Speichern als Datei (3.46.0.0)
+  const tok = "github_pat_" + "C".repeat(30);
+  const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01" }, heute: "2026-12-14" });
+  const sicht = () => p.evaluate(() => { sichKarteZeigen(); const e = document.getElementById("sichKarte"); return !!e && !e.hidden; });
+  ok("Karte: ohne bisherige Sicherung sichtbar (nur Papi)", await sicht());
+  // Weg 1: Teilen-Auswahl (Handy)
+  await p.evaluate(() => { window.showSaveFilePicker = undefined; navigator.canShare = () => true; navigator.share = async (d) => { window.__sh = { n: d.files[0].name, t: await d.files[0].text() }; }; });
+  await p.click("#sichKarteKnopf"); await warte(p, 400);
+  const r1 = await p.evaluate(() => ({ sh: window.__sh, z: localStorage.getItem("tm2t_sichZeit"), txt: document.getElementById("sichKarte").textContent }));
+  ok("Karte: Teilen-Auswahl bekommt die Datei mit Datum und der Inhalt ist die Sicherung", r1.sh && r1.sh.n === "TSCHENT-O-MAT-Sicherung-2026-12-14.txt" && r1.sh.t.indexOf("TSCHENT-O-MAT-SICHERUNG-1:") === 0 && r1.z === "2026-12-14" && /gespeichert/.test(r1.txt), JSON.stringify(r1).slice(0, 200));
+  ok("Karte: nach dem Speichern ist sie für 7 Tage weg", !(await sicht()));
+  // Fristen
+  const f = async (d) => { await p.evaluate((x) => localStorage.setItem("tm2t_sichZeit", x), d); return sicht(); };
+  ok("Karte: 6 Tage nach der Sicherung noch versteckt", !(await f("2026-12-08")));
+  ok("Karte: 7 Tage nach der Sicherung wieder sichtbar", await f("2026-12-07"));
+  // Weg 2: Speichern unter (Computer)
+  await p.evaluate(() => { localStorage.removeItem("tm2t_sichZeit"); window.showSaveFilePicker = async (o) => ({ createWritable: async () => ({ write: async (bl) => { window.__sp = { n: o.suggestedName, t: await bl.text() }; }, close: async () => {} }) }); });
+  await p.evaluate(() => { sichKarteZeigen(); }); await p.click("#sichKarteKnopf"); await warte(p, 400);
+  const r2 = await p.evaluate(() => window.__sp);
+  ok("Karte: «Speichern unter» bekommt Namen und Inhalt", r2 && r2.n === "TSCHENT-O-MAT-Sicherung-2026-12-14.txt" && r2.t.indexOf("TSCHENT-O-MAT-SICHERUNG-1:") === 0, JSON.stringify(r2).slice(0, 120));
+  // Abbruch merkt nichts
+  await p.evaluate(() => { localStorage.removeItem("tm2t_sichZeit"); window.showSaveFilePicker = async () => { const e = new Error("x"); e.name = "AbortError"; throw e; }; sichKarteZeigen(); });
+  await p.click("#sichKarteKnopf"); await warte(p, 300);
+  const z3 = await p.evaluate(() => localStorage.getItem("tm2t_sichZeit"));
+  ok("Karte: Abbrechen in der Auswahl merkt keine Sicherung, die Karte bleibt", z3 === null && await sicht());
+  // Weg 3: Download
+  await p.evaluate(() => { window.showSaveFilePicker = undefined; navigator.share = undefined; navigator.canShare = undefined; sichKarteZeigen(); });
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 5000 }), p.click("#sichKarteKnopf")]);
+  ok("Karte: Ersatz ist ein Download mit Datum im Namen", dl.suggestedFilename() === "TSCHENT-O-MAT-Sicherung-2026-12-14.txt", dl.suggestedFilename());
+  // nur eigene Ansicht
+  const an = await p.evaluate(() => { localStorage.removeItem("tm2t_sichZeit"); const a = ABSENDER; ABSENDER = "Miriam"; sichKarteZeigen(); const v = !document.getElementById("sichKarte").hidden; ABSENDER = a; return v; });
+  ok("Karte: in «Ansicht als» nicht sichtbar", an === false);
+  const tk = await p.evaluate(() => { const t = TOKEN; TOKEN = "test"; sichKarteZeigen(); const v = !document.getElementById("sichKarte").hidden; TOKEN = t; return v; });
+  ok("Karte: mit Test-Token nicht sichtbar", tk === false);
+  // Wiederherstellen aus Datei
+  const txt = await p.evaluate(() => sichBauen());
+  await p.evaluate(() => { ["token", "papitoken", "tokAb"].forEach((k) => localStorage.removeItem("tm2t_" + k)); TOKEN = ""; tokZeigen(true); });
+  await p.setInputFiles("#sichDateiIn", { name: "s.txt", mimeType: "text/plain", buffer: Buffer.from(txt + "\n") }); await warte(p, 400);
+  const w = await p.evaluate(() => ({ t: TOKEN, ab: localStorage.getItem("tm2_tokAb"), m: document.getElementById("sichMeld").textContent }));
+  ok("Datei: Wiederherstellen aus der Datei bringt Token und Ablaufdatum zurück", w.t === tok && w.ab === "2027-12-01" && /Wiederhergestellt/.test(w.m), JSON.stringify(w));
+  ok("Karte: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+  // Kind sieht nie eine Karte
+  const k = await seite(b, { ls: kind("Miriam"), heute: "2026-12-14" });
+  const kv = await k.evaluate(() => { sichKarteZeigen(); const e = document.getElementById("sichKarte"); return !!e && !e.hidden; });
+  ok("Karte: Kinder sehen sie nie", kv === false);
+  await k.ctx.close();
+}
 async function tBelegung(b) {   // eigene belegt.json und Anstoss (3.43.0.0)
   const tok = "github_pat_" + "A".repeat(30);
   {
@@ -634,7 +706,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
