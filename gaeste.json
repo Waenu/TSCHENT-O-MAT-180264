@@ -77,6 +77,14 @@
       "typ": "fam",
       "quelle": "kalender",
       "kal": "Manuel"
+    },
+    {
+      "arr": "2027-08-21",
+      "dep": "2027-08-28",
+      "name": "Henry Cornall",
+      "typ": "airbnb",
+      "quelle": "kalender",
+      "kal": "Henry Cornall"
     }
   ]
 }
