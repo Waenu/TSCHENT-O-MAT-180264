@@ -1520,6 +1520,8 @@ if (TEST_MODUS) {
 /* Sicherung im Token-Dialog (3.46.1.0) */
 .sich-m { margin: 10px 0; padding: 12px; border-radius: 6px; font-weight: 700; line-height: 1.4; border: 2px solid var(--missing-line); background: color-mix(in srgb, var(--missing-line) 18%, transparent); color: var(--fg); }
 .sich-m:empty { display: none; }
+.sich-txt { width: 100%; box-sizing: border-box; font: inherit; font-size: .9em; padding: 10px 12px; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 6px; appearance: none; resize: vertical; }
+.sich-txt:focus { outline: none; border-color: var(--accent); }
 .sich-m.fehler { border-color: var(--rot); background: color-mix(in srgb, var(--rot) 15%, transparent); }
 .sich-lbl { flex: 1 1 100%; display: block; position: relative; }
 .sich-lbl .btn { width: 100%; box-sizing: border-box; justify-content: center; text-align: center; min-height: 64px; font-size: 1.12em; }
@@ -1746,7 +1748,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.46.3.0";
+let VERSION = "3.47.0.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -8536,16 +8538,48 @@ function sichAktion() {   // «Sicherung speichern» in der Verwaltung
     sichMeldung("✓ Sicherung gespeichert: " + r + ". Enthalten: " + (o ? sichWas(o) : "?") + ". " + sichOrt() + " Die Datei muss 0,2 KB gross sein, sonst bitte nochmals speichern.");
   });
 }
+const sichTxtHtml = () => '<div class="field"><label>📋 Oder Sicherungstext einfügen</label><textarea class="sich-txt" data-sich-txt rows="3" placeholder="TSCHENT-O-MAT-SICHERUNG-1:…" autocomplete="off" spellcheck="false"></textarea></div><div class="btns"><button type="button" class="btn" data-sich-hol>♻️ Aus Text wiederherstellen</button></div>';
+async function sichTextTeilen(nurKopie) {   // ohne Datei: Text teilen (Teilen-Auswahl) oder kopieren (seit 3.47.0.0)
+  const t = sichBauen(); if (!t) { sichMeldung("Noch nichts zu sichern: Trage zuerst den Token ein.", "fehler"); return; }
+  let wie = "";
+  if (!nurKopie && navigator.share) {
+    try { await navigator.share({ title: "TSCHENT-O-MAT Sicherung " + heuteKey(), text: t }); wie = "geteilt"; } catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  if (!wie) {
+    try { await navigator.clipboard.writeText(t); wie = "kopiert"; } catch (e) {
+      try { const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); wie = "kopiert"; } catch (e2) {}
+    }
+  }
+  if (!wie) { sichMeldung("Das Kopieren hat nicht geklappt. Bitte nochmals versuchen.", "fehler"); return; }
+  sichMerken(); try { PERS_STAND.set("__sicher", true); bestZeigen(); } catch (e) {} sichKarteZeigen();
+  sichMeldung("✓ Sicherungstext " + wie + " (" + t.length + " Zeichen). " + (wie === "kopiert" ? "Füge ihn jetzt in eine Notiz, eine Mail an dich selbst oder ein Dokument ein. " : "Wähle als Ziel zum Beispiel Notizen, Google Drive oder eine Mail an dich selbst. ") + "Er enthält Token und Schlüssel, gib ihn niemandem weiter.");
+}
 function sichVerwHtml() {   // Abschnitt «Sichern und Wiederherstellen» in der Verwaltung (seit 3.46.2.0, Wänu)
   if (!TOKEN || TOKEN === "test" || ABSENDER || MAMI) return "";
   const z = sichZeit(), faellig = sichFaellig();
   const inn = '<p class="hint">Falls die Websitedaten dieses Handys einmal gelöscht werden: Speichere die Sicherung als Datei und lege sie in deinem Ordner ab. Sie enthält Token, Gästeschlüssel und Ablaufdatum, nur kodiert und nicht verschlüsselt. Gib sie niemandem weiter.</p>' +
     '<div class="btns"><button type="button" class="btn" id="sichDateiV">💾 Sicherung speichern</button></div>' +
+    '<p class="hint">Landet die Datei leer (0 B) in deinem Ordner, nimm den Text: Er funktioniert ohne Datei.</p>' +
+    '<div class="btns"><button type="button" class="btn" data-sich-teilen>📤 Sicherung als Text senden</button><button type="button" class="btn" data-sich-kopie>📋 Sicherungstext kopieren</button></div>' +
     '<div class="btns"><label class="sich-lbl"><span class="btn sich-wahl">📂 Sicherung wiederherstellen</span><input id="sichDateiInV" class="sich-in" type="file" accept=".txt,text/plain"></label></div>' +
+    sichTxtHtml() +
     '<p class="hint">Eine gewählte Datei wird sofort eingelesen. Du musst nichts weiter tippen.</p><div class="sich-m' + (SICH_LETZT && SICH_LETZT.art === "fehler" ? " fehler" : "") + '" id="sichMeldV" role="status">' + (SICH_LETZT ? esc(SICH_LETZT.txt) : "") + '</div>';
   return persTitel("__sicher", "💾 Sichern und Wiederherstellen", z ? "letzte Sicherung: " + esc(fmtTag(z)) : "noch keine Sicherung", faellig ? 1 : 0, false, false, PERS_STAND.get("__sicher") === true, inn);
 }
-document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#sichDateiV")) sichAktion(); });
+document.addEventListener("click", (e) => {
+  if (!e.target.closest) return;
+  if (e.target.closest("#sichDateiV")) sichAktion();
+  else if (e.target.closest("[data-sich-teilen]")) sichTextTeilen(false);
+  else if (e.target.closest("[data-sich-kopie]")) sichTextTeilen(true);
+  else if (e.target.closest("[data-sich-hol]")) {
+    const box = e.target.closest("#tokPanel, #bestKasten"), ta = box && box.querySelector("[data-sich-txt]");
+    if (!ta || !ta.value.trim()) { sichMeldung("Füge zuerst den Sicherungstext in das Feld ein.", "fehler"); return; }
+    const o = sichWiederherstellen(ta.value);
+    if (!o) { sichMeldung("Das ist keine gültige Sicherung. Der Text ist unvollständig oder beschädigt. Kopiere ihn nochmals ganz, er beginnt mit TSCHENT-O-MAT-SICHERUNG-1:", "fehler"); return; }
+    const fe = sichFehlt(o);
+    sichMeldung("✓ Wiederhergestellt: " + sichWas(o) + "." + (fe ? " Nicht in diesem Text: " + fe + "." : ""));
+  }
+});
 function tokVerwHtml() {   // Abschnitt «Token und Abgleich» in der Verwaltung (seit 3.42.0.2, Wänu)
   if (!TOK_LETZT || !TOKEN || TOKEN === "test") return "";
   const L = TOK_LETZT;
@@ -9307,7 +9341,7 @@ function tokZeigen(an) {
     '<div class="btns"><button type="button" class="btn" id="tokTest">🧪 Testmodus ' + (TESTHEUTE || TESTMERKEN ? "ausschalten" : "einschalten") + '</button></div><p class="hint">Im Testmodus rechnet die App mit einem frei wählbaren «heute». Es erscheint eine rote Leiste oben. Für die Kinder ist der Testmodus nicht sichtbar.</p>' +
     '<div class="field"><label>💾 Sicherung wiederherstellen</label><p class="hint">Falls die Websitedaten dieses Handys gelöscht wurden: Wähle hier deine Sicherungsdatei, sie wird sofort eingelesen. Speichern kannst du die Sicherung in der Verwaltung unter «Sichern und Wiederherstellen».</p></div>' +
     '<div class="btns"><label class="sich-lbl"><span class="btn sich-wahl">📂 Sicherung aus Datei wählen</span><input id="sichDateiIn" class="sich-in" type="file" accept=".txt,text/plain"></label></div>' +
-    '<div class="sich-m" id="sichMeld" role="status"></div>';
+    sichTxtHtml() + '<div class="sich-m" id="sichMeld" role="status"></div>';
 }
 document.getElementById("tokPanel").addEventListener("click", (e) => {
   const m = document.getElementById("tokMeld");

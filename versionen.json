@@ -2,6 +2,18 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.47.0.0",
+      "datum": "2026-12-14",
+      "titel": "Sicherung als Text, ohne Datei",
+      "arten": [
+        "Funktion"
+      ],
+      "punkte": [
+        "Verwaltung → «Sichern und Wiederherstellen»: «Sicherung als Text senden» (Teilen-Auswahl, z. B. Notizen, Drive, Mail an dich selbst) und «Sicherungstext kopieren». Das geht ohne Datei, falls der Browser leere Dateien (0 B) speichert.",
+        "Wiederherstellen aus eingefügtem Text, in der Verwaltung und im Token-Dialog (dort auch ohne Token erreichbar)."
+      ]
+    },
+    {
       "v": "3.46.3.0",
       "datum": "2026-12-14",
       "titel": "🔄 Kalender-Abgleich im Knopf «Verwaltung», Sicherung als Download ohne 0 B",

@@ -488,6 +488,27 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
+async function tSicherungText(b) {   // Sicherung als Text, ohne Datei (3.47.0.0)
+  const tok = "github_pat_" + "E".repeat(30);
+  const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01", gmKey: "geheim-1234", eltern: "1" }, heute: "2026-12-14" });
+  await p.evaluate(async () => { zeigAns = true; bestZeigen(); await new Promise((z) => setTimeout(z, 300)); document.querySelector('details[data-pers="__sicher"]').open = true; window.__tx = null; navigator.share = async (o) => { window.__tx = o.text; }; });
+  await p.click("[data-sich-teilen]"); await warte(p, 500);
+  const r = await p.evaluate(() => ({ tx: window.__tx, m: document.getElementById("sichMeldV").textContent, offen: document.querySelector('details[data-pers="__sicher"]').open }));
+  ok("Text: Teilen gibt den Sicherungstext weiter, Meldung nennt das Ziel, Abschnitt bleibt offen", r.tx && r.tx.indexOf("TSCHENT-O-MAT-SICHERUNG-1:") === 0 && /geteilt/.test(r.m) && r.offen, JSON.stringify(r).slice(0, 300));
+  await p.evaluate(() => { navigator.share = undefined; window.__cp = null; Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.__cp = t; } }, configurable: true }); });
+  await p.click("[data-sich-kopie]"); await warte(p, 400);
+  const k = await p.evaluate(() => ({ cp: window.__cp, m: document.getElementById("sichMeldV").textContent }));
+  ok("Text: Kopieren legt denselben Text in die Zwischenablage", k.cp === r.tx && /kopiert/.test(k.m), JSON.stringify(k).slice(0, 200));
+  await p.evaluate(() => { ["token", "papitoken", "tokAb", "gmKey"].forEach((x) => { localStorage.removeItem("tm2t_" + x); localStorage.removeItem("tm2_" + x); }); TOKEN = ""; GM_KEY = ""; tokZeigen(true); });
+  await p.fill("#tokPanel [data-sich-txt]", "  " + r.tx.slice(0, 40) + "\n" + r.tx.slice(40) + "  "); await p.click("#tokPanel [data-sich-hol]"); await warte(p, 400);
+  const w = await p.evaluate(() => ({ t: TOKEN, gm: GM_KEY, m: document.getElementById("sichMeld").textContent }));
+  ok("Text: Einfügen im Token-Dialog stellt Token und Schlüssel wieder her (auch mit Zeilenumbruch)", w.t === tok && w.gm === "geheim-1234" && /Wiederhergestellt: Token, Ablaufdatum, Gästeschlüssel/.test(w.m), JSON.stringify(w));
+  await p.fill("#tokPanel [data-sich-txt]", "Blabla"); await p.click("#tokPanel [data-sich-hol]"); await warte(p, 300);
+  const f = await p.evaluate(() => document.getElementById("sichMeld").textContent);
+  ok("Text: ungültiger Text gibt eine Fehlermeldung", /keine gültige Sicherung/.test(f), f);
+  ok("Text: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+}
 async function tBelegung(b) {   // eigene belegt.json und Anstoss (3.43.0.0)
   const tok = "github_pat_" + "A".repeat(30);
   {
@@ -743,7 +764,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
