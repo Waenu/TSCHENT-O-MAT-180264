@@ -477,6 +477,17 @@ async function tSicherungVerw(b) {   // Abschnitt «Sichern und Wiederherstellen
   ok("Verwaltung: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
+async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
+  const tok = "github_pat_" + "E".repeat(30);
+  const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01" }, heute: "2026-12-14" });
+  await warte(p, 800);
+  const r = await p.evaluate(() => { const k = document.getElementById("btnAnsichten"), s = document.getElementById("syncK"); const rk = k.getBoundingClientRect(), rs = s ? s.getBoundingClientRect() : null; return { im: !!s && k.contains(s), hid: s ? s.hidden : null, imTitel: !!document.querySelector("#cal .cal-kopf #syncK"), rechts: rs ? Math.round(rk.right - rs.right) : null, h: rs ? Math.round(rs.height) : 0, offen: document.getElementById("bestKasten").hidden }; });
+  ok("Sync: 🔄 sitzt im Knopf Verwaltung, nicht mehr im Titel, ganz rechts, gross genug", r.im && !r.hid && !r.imTitel && r.rechts >= 0 && r.rechts <= 60 && r.h >= 44, JSON.stringify(r));
+  const r2 = await p.evaluate(() => { SYNC_LAEUFT = true; document.getElementById("syncK").click(); return { info: document.getElementById("syncInfo").textContent, aufgeklappt: document.getElementById("btnAnsichten").getAttribute("aria-expanded") }; });
+  ok("Sync: Tipp startet den Abgleich und öffnet die Verwaltung nicht", /läuft schon|Testversion/.test(r2.info) && r2.aufgeklappt === "false", JSON.stringify(r2));
+  ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+}
 async function tBelegung(b) {   // eigene belegt.json und Anstoss (3.43.0.0)
   const tok = "github_pat_" + "A".repeat(30);
   {
@@ -732,7 +743,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();

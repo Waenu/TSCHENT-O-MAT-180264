@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.46.3.0",
+      "datum": "2026-12-14",
+      "titel": "🔄 Kalender-Abgleich im Knopf «Verwaltung», Sicherung als Download ohne 0 B",
+      "arten": [
+        "Layout",
+        "Fehler"
+      ],
+      "punkte": [
+        "Das 🔄 für den Kalender-Abgleich sitzt jetzt ganz rechts im blauen Knopf «Verwaltung» und fehlt im Titel «Termin finden». Ein Tipp startet den Abgleich, die Verwaltung bleibt zu.",
+        "Sicherung speichern: die Datei wird direkt aus dem Text erzeugt (keine Zwischenablage-Adresse mehr), damit sie nie leer (0 B) ankommt."
+      ]
+    },
+    {
       "v": "3.46.2.0",
       "datum": "2026-12-14",
       "titel": "Sichern und Wiederherstellen in der Verwaltung, Download-Fehler (0 B) behoben",
