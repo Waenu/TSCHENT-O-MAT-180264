@@ -400,9 +400,10 @@ async function tSicherung(b) {   // Sicherung des Zugangs (3.45.0.0)
   await p.setInputFiles("#sichDateiIn", { name: "alt.txt", mimeType: "text/plain", buffer: ohneG }); await warte(p, 300);
   const m3 = await p.evaluate(() => document.getElementById("sichMeld").textContent);
   ok("Sicherung: fehlt der Gästeschlüssel in der Datei, sagt die Meldung es", /Nicht in dieser Datei: Gästeschlüssel/.test(m3), m3);
-  const ord = await p.evaluate(() => { const h = document.getElementById("tokPanel").innerHTML; return { tok: h.indexOf("tokSave"), gm: h.indexOf("gmKeyIn"), test: h.indexOf("tokTest"), sich: h.indexOf("sichDatei\"") }; });
+  const ord = await p.evaluate(() => { const h = document.getElementById("tokPanel").innerHTML; return { tok: h.indexOf("tokSave"), gm: h.indexOf("gmKeyIn"), test: h.indexOf("tokTest"), sich: h.indexOf("sichDateiIn") }; });
   ok("Sicherung: Reihenfolge Token, Gästeschlüssel, Testmodus, Sicherung ganz unten", ord.tok < ord.gm && ord.gm < ord.test && ord.test < ord.sich, JSON.stringify(ord));
   ok("Sicherung: keine Knöpfe «kopieren» und «Aus Sicherung wiederherstellen» mehr", await p.evaluate(() => !document.getElementById("sichKopie") && !document.getElementById("sichHol") && !document.getElementById("sichIn")));
+  ok("Sicherung: im Token-Dialog nur noch Wiederherstellen, Speichern ist in der Verwaltung", await p.evaluate(() => !document.getElementById("sichDatei") && !!document.getElementById("sichDateiIn")));
   const bad = await p.evaluate(() => sichLesen(SICH_KOPF + btoa(JSON.stringify({ t: "zu-kurz" }))));
   ok("Sicherung: Ungültiger Token in der Sicherung wird abgewiesen", bad === null);
   await p.evaluate(() => { TOKEN = "test"; GM_KEY = ""; });
@@ -455,6 +456,26 @@ async function tSicherungKarte(b) {   // wöchentliche Erinnerung und Speichern 
   const kv = await k.evaluate(() => { sichKarteZeigen(); const e = document.getElementById("sichKarte"); return !!e && !e.hidden; });
   ok("Karte: Kinder sehen sie nie", kv === false);
   await k.ctx.close();
+}
+async function tSicherungVerw(b) {   // Abschnitt «Sichern und Wiederherstellen» in der Verwaltung (3.46.2.0)
+  const tok = "github_pat_" + "E".repeat(30);
+  const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01", gmKey: "geheim-1234", eltern: "1" }, heute: "2026-12-14" });
+  await p.evaluate(async () => { zeigAns = true; bestZeigen(); await new Promise((z) => setTimeout(z, 300)); });
+  const a0 = await p.evaluate(() => { const d = document.querySelector('details[data-pers="__sicher"]'); return d ? { t: d.innerText.slice(0, 120), n: !!d.querySelector(".alarm-n") } : null; });
+  ok("Verwaltung: Abschnitt «Sichern und Wiederherstellen» da, ohne bisherige Sicherung", a0 && /Sichern und Wiederherstellen/.test(a0.t) && /noch keine Sicherung/.test(a0.t), JSON.stringify(a0));
+  await p.evaluate(() => { document.querySelector('details[data-pers="__sicher"]').open = true; window.__rv = []; URL.revokeObjectURL = (u) => { window.__rv.push(u); }; window.showSaveFilePicker = undefined; navigator.share = async () => { window.__sh = 1; }; });
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 5000 }), p.click("#sichDateiV")]); await warte(p, 5200);
+  const inh = require("fs").readFileSync(await dl.path(), "utf8");
+  const r = await p.evaluate(() => { const d = document.querySelector('details[data-pers="__sicher"]'); const m = document.getElementById("sichMeldV"); return { kopf: d.querySelector("summary").innerText, open: d.open, m: m.textContent, k: m.className, rv: window.__rv.length, sh: window.__sh || 0 }; });
+  ok("Verwaltung: Speichern lädt eine Datei mit Inhalt herunter, der Link bleibt offen (nicht nach 4 s freigegeben)", dl.suggestedFilename() === "TSCHENT-O-MAT-Sicherung-2026-12-14.txt" && inh.indexOf("TSCHENT-O-MAT-SICHERUNG-1:") === 0 && inh.length > 40 && r.rv === 0 && r.sh === 0, JSON.stringify(r) + " " + inh.length);
+  ok("Verwaltung: orange Meldung nennt Inhalt und Grösse, Kopfzeile zeigt das Datum, Abschnitt bleibt offen", /Enthalten: Token, Ablaufdatum, Gästeschlüssel/.test(r.m) && /0,2 KB/.test(r.m) && !/fehler/.test(r.k) && /letzte Sicherung: .*2026/.test(r.kopf) && r.open, JSON.stringify(r));
+  await p.evaluate(() => { ["token", "papitoken", "tokAb", "gmKey"].forEach((k) => { localStorage.removeItem("tm2t_" + k); localStorage.removeItem("tm2_" + k); }); });
+  await p.evaluate(() => { TOKEN = "github_pat_" + "E".repeat(30); });
+  await p.setInputFiles("#sichDateiInV", { name: "s.txt", mimeType: "text/plain", buffer: Buffer.from(inh) }); await warte(p, 500);
+  const w = await p.evaluate(() => { const m = document.getElementById("sichMeldV"); return { t: TOKEN, gm: GM_KEY, m: m ? m.textContent : "?" }; });
+  ok("Verwaltung: Datei wählen stellt sofort wieder her, mit Meldung", w.t === tok && w.gm === "geheim-1234" && /Wiederhergestellt: Token, Ablaufdatum, Gästeschlüssel/.test(w.m), JSON.stringify(w));
+  ok("Verwaltung: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
 }
 async function tBelegung(b) {   // eigene belegt.json und Anstoss (3.43.0.0)
   const tok = "github_pat_" + "A".repeat(30);
@@ -711,7 +732,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();

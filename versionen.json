@@ -2,6 +2,21 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.46.2.0",
+      "datum": "2026-12-14",
+      "titel": "Sichern und Wiederherstellen in der Verwaltung, Download-Fehler (0 B) behoben",
+      "arten": [
+        "Fehler",
+        "Layout"
+      ],
+      "punkte": [
+        "Eigener Abschnitt «💾 Sichern und Wiederherstellen» in der Verwaltung, unter «Token und Abgleich», mit «letzte Sicherung» in der Kopfzeile.",
+        "Wiederherstellen bleibt zusätzlich im Token-Dialog; Speichern ist nur noch in der Verwaltung.",
+        "Dateien mit 0 B: der Download-Link wurde nach 4 Sekunden freigegeben, während der Browser noch auf die Bestätigung «Datei herunterladen?» wartete. Jetzt bleibt er 10 Minuten offen.",
+        "Die orange Meldung nennt die erwartete Grösse (0,2 KB) und bleibt nach dem Neuzeichnen sichtbar."
+      ]
+    },
+    {
       "v": "3.46.1.0",
       "datum": "2026-12-14",
       "titel": "Sicherung neu: Download statt Teilen, Datei wirkt sofort, Meldung in Orange",
