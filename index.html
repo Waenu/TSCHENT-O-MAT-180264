@@ -1736,7 +1736,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.43.0.2";
+let VERSION = "3.44.0.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -9742,6 +9742,51 @@ const grussVon = (n) => "\n\nLiebe Grüsse, " + (PARTNER_ABS.indexOf(n) >= 0 ? "
   bestText = function (x, ab) { let t = bt0(x, ab); if (!ab && x && endreinFaellig(x)) t += "\n\nEure Staffel endet mit deinem Aufenthalt, weil " + staffelEndeGrund(x) + ". Die Eltern reinigen nach dir.\n\n" + endreinSatz(x); return t; };
   konfText = mitGruss(konfText); gmErinnerText = mitGruss(gmErinnerText); zahlText = mitGruss(zahlText); bestText = mitGruss(bestText);
   endeInfoText = mitGruss(endeInfoText); endreinText = mitGruss(endreinText); waescheStartText = mitGruss(waescheStartText); waescheInfoText = mitGruss(waescheInfoText);
+})();
+// ===== Android-Zurück-Taste (seit 3.44.0.0, Wänu): schliesst zuerst das oberste offene Fenster (Rückfrage, Übersicht, Verwaltung, Rechner, Anleitung), statt die App zu verlassen =====
+(function () {
+  if (!window.history || !history.pushState) return;
+  const PANEL = ["hilfe", "rechner", "cheminee", "bestKasten", "meinKasten"];
+  const OVS = Array.from(document.querySelectorAll(".ov"));
+  const offen = (el) => !!el && el.isConnected && !el.hidden;
+  const alle = () => PANEL.map((id) => document.getElementById(id)).filter(Boolean).concat(OVS, Array.from(document.querySelectorAll(".afr")));
+  const zu = (el) => {
+    if (el.classList.contains("afr")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); return; }
+    if (el.classList.contains("ov")) { const b = el.querySelector("[data-ov]") || el.querySelector("#jahrX"); if (b) b.click(); if (!el.hidden) ovOeffnen(el.id, false); return; }
+    if (el.id === "hilfe") document.getElementById("btnHilfe").click();
+    else if (el.id === "rechner") setRechner(false);
+    else if (el.id === "cheminee") document.getElementById("btnChem").click();
+    else if (el.id === "bestKasten") ansichtZu();
+    else if (el.id === "meinKasten") document.getElementById("btnMein").click();
+  };
+  let stack = [], busy = false, busyT = 0;
+  const bekannt = new Set(alle().filter(offen));   // beim Start schon offen: nicht verfolgt
+  const push = () => { try { history.pushState({ tm: stack.length }, "", location.href); } catch (e) {} };
+  function sync() {
+    if (busy) return;
+    bekannt.forEach((e) => { if (!offen(e)) bekannt.delete(e); });
+    const neu = alle().filter((e) => offen(e) && !stack.includes(e) && !bekannt.has(e));
+    const weg = stack.filter((e) => !offen(e));
+    stack = stack.filter(offen).concat(neu);
+    const n = neu.length - weg.length;
+    if (n > 0) for (let i = 0; i < n; i++) push();
+    else if (n < 0) {
+      busy = true; clearTimeout(busyT); busyT = setTimeout(() => { busy = false; sync(); }, 700);
+      try { history.go(n); } catch (e) { busy = false; }
+    }
+  }
+  window.addEventListener("popstate", () => {
+    if (busy) { busy = false; clearTimeout(busyT); setTimeout(sync, 0); return; }   // von uns ausgelöst (Fenster per Knopf geschlossen)
+    while (stack.length && !offen(stack[stack.length - 1])) stack.pop();
+    const zk = document.getElementById("zurueck");
+    if (ZURUECK && zk && !zk.hidden && stack.length) { push(); zk.click(); return; }   // Sprung aus dem Glossar: zuerst zurück an die alte Stelle
+    const el = stack.pop();
+    if (el) zu(el);
+  });
+  const mo = new MutationObserver(sync);
+  PANEL.map((id) => document.getElementById(id)).filter(Boolean).concat(OVS).forEach((el) => mo.observe(el, { attributes: true, attributeFilter: ["hidden"] }));
+  mo.observe(document.body, { childList: true });
+  window.BACK_STACK = () => stack.map((e) => e.id || e.className);
 })();
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });

@@ -350,6 +350,35 @@ async function tSummen(b) {   // Summen aller Buchungen in «Einnahmen» (3.41.0
   ok("Summen: einklappbar (zu), Offen/Bezahlt/Gesamt stimmen", r.det && r.zu && /^Offen \(1\) 3 240 15\.6 1015\.6/.test(r.t[0]) && /^Bezahlt \(1\) 3 – – 500/.test(r.t[1]) && /^Gesamt \(2\) 6 240 15\.6 1515\.6/.test(r.t[2]) && p.fehler.length === 0, JSON.stringify(r.t) + p.fehler.join("|"));
   await p.ctx.close();
 }
+async function tZurueck(b) {   // Android-Zurück-Taste (3.44.0.0)
+  const p = await seite(b, { ls: kind("Miriam") }); const url0 = p.url();
+  const st = () => p.evaluate(() => ({ h: !document.getElementById("hilfe").hidden, r: !document.getElementById("rechner").hidden, v: !document.getElementById("ovVer").hidden, a: document.querySelectorAll(".afr").length, s: BACK_STACK() }));
+  const zur = async () => { await p.goBack(); await p.waitForTimeout(450); };
+  await p.click("#btnHilfe"); await p.waitForTimeout(150);
+  let x = await st(); const o1 = x.h && x.s.length === 1;
+  await zur(); x = await st();
+  ok("Zurück: Anleitung offen, Zurück schliesst sie und die App bleibt", o1 && !x.h && p.url() === url0, JSON.stringify(x));
+  await p.click("#btnReserv"); await p.waitForTimeout(150); await p.click("#btnHilfe"); await p.waitForTimeout(450);
+  x = await st(); const o2 = x.h && !x.r && x.s.length === 1;
+  await zur(); x = await st(); const o3 = !x.h && p.url() === url0;
+  ok("Zurück: Wechsel Rechner → Anleitung braucht nur einen Schritt", o2 && o3, JSON.stringify(x));
+  await p.click("#btnReserv"); await p.waitForTimeout(150);
+  await p.evaluate(() => ovOeffnen("ovVer", true)); await p.waitForTimeout(150);
+  x = await st(); const o4 = x.r && x.v && x.s.length === 2;
+  await zur(); x = await st(); const o5 = x.r && !x.v;
+  await zur(); x = await st();
+  ok("Zurück: Übersicht über dem Rechner, erst die Übersicht, dann der Rechner", o4 && o5 && !x.r && p.url() === url0, JSON.stringify(x));
+  await p.evaluate(() => { window.__r = "offen"; appFrage("Test?").then((v) => { window.__r = v; }); }); await p.waitForTimeout(150);
+  x = await st(); const o6 = x.a === 1;
+  await zur(); x = await st(); const r = await p.evaluate(() => window.__r);
+  ok("Zurück: Rückfrage wird mit Abbrechen geschlossen", o6 && x.a === 0 && r === false, JSON.stringify([x, r]));
+  await p.click("#btnHilfe"); await p.waitForTimeout(150); await p.click("#btnHilfe"); await p.waitForTimeout(500);
+  x = await st(); const u1 = p.url(); const f0 = p.fehler.slice();
+  await p.goBack(); await p.waitForTimeout(450);
+  ok("Zurück: per Knopf geschlossen, dann verbraucht Zurück keinen Schritt zu viel (verlässt die App)", !x.h && x.s.length === 0 && u1 === url0 && p.url() !== url0, JSON.stringify([x, p.url()]));
+  ok("Zurück: keine Fehler", f0.length === 0, f0.join(" | "));
+  await p.ctx.close();
+}
 async function tBelegung(b) {   // eigene belegt.json und Anstoss (3.43.0.0)
   const tok = "github_pat_" + "A".repeat(30);
   {
@@ -605,7 +634,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
