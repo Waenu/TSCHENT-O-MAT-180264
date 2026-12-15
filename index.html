@@ -1517,6 +1517,11 @@ if (TEST_MODUS) {
   .gm-key { display: flex; flex-direction: column; gap: 8px; } .gm-key input { width: 100%; box-sizing: border-box; min-height: 48px; }
   .li-k .li-b .alarm-n { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); margin: 0; }
 
+/* Verwaltung: Abstand zwischen Knöpfen, Feldern und Reihen überall gleich = --rg (10 px, seit 3.47.0.1) */
+#bestKasten .btns, #bestKasten .vk-acts { display: flex; flex-wrap: wrap; gap: var(--rg); }
+#bestKasten .vk-nav, #bestKasten .sond-f .sond-d { gap: var(--rg); }
+#bestKasten .btns + .btns, #bestKasten .btns + .field, #bestKasten .field + .btns, #bestKasten .field + .field { margin-top: var(--rg); }
+
 /* Sicherung im Token-Dialog (3.46.1.0) */
 .sich-m { margin: 10px 0; padding: 12px; border-radius: 6px; font-weight: 700; line-height: 1.4; border: 2px solid var(--missing-line); background: color-mix(in srgb, var(--missing-line) 18%, transparent); color: var(--fg); }
 .sich-m:empty { display: none; }
@@ -1748,7 +1753,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.47.0.0";
+let VERSION = "3.47.0.1";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
