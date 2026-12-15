@@ -1420,6 +1420,7 @@ if (TEST_MODUS) {
   #nameWahl .nw-liste { display: flex; flex-direction: column; gap: 10px; }
   #nameWahl .nw-n { text-align: left; justify-content: flex-start; font-size: 1.1rem; padding: 14px 16px; }
   #nameWahl .btns { display: flex; flex-direction: column; gap: 10px; }
+  #nameWahl .btns + .field, #nameWahl .field + .btns, #nameWahl .btns + .btns { margin-top: var(--rg, 10px); } #nameWahl .field label { display: block; margin-bottom: 6px; font-weight: 700; } #nameWahl .sich-m { margin: var(--rg, 10px) 0 0; }   /* Abstände wie überall 10 px (seit 3.48.0.0) */
   body.name-offen { overflow: hidden; }
   .namefest { margin: 4px 0 0; font-weight: 700; }
   .lk-row { border-top: 1px solid var(--line, rgba(128,128,128,.3)); padding: 8px 0; text-align: left; }
@@ -1753,7 +1754,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.47.0.1";
+let VERSION = "3.48.0.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -6821,15 +6822,34 @@ function nameWahlPruefen() {
   const sicher = (n) => {
     ov.innerHTML = '<div class="nw-box"><h2>Bist du wirklich ' + esc(n) + '?</h2><p>Der Name wird auf diesem Handy festgelegt und kann nicht mehr geändert werden. Nur Papi kann ihn zurücksetzen.</p><div class="btns"><button type="button" class="btn nw-ja" data-n="' + n + '">Ja, ich bin ' + esc(n) + '</button><button type="button" class="btn nw-nein">Nein, zurück</button></div></div>';
   };
+  const linkAnsicht = () => {   // geschützt: nur mit persönlichem Link; Papi kann seine Sicherung einspielen (seit 3.48.0.0)
+    ov.innerHTML = '<div class="nw-box"><h2>' + lockSvg(false) + ' Dein persönlicher Link</h2><p>Den TSCHENT-O-MAT öffnest du mit deinem persönlichen Link. Den hat dir Papi per WhatsApp geschickt. Tippe ihn dort einfach an, mehr musst du nicht tun.</p>' + (LINK_MELDUNG ? '<p><b>' + esc(LINK_MELDUNG) + '</b></p>' : "") + (EINL === null ? '<p class="hint">Die Verbindung zum Server fehlt gerade. Versuche es mit Empfang nochmals.</p>' : "") + '<div class="btns"><button type="button" class="btn nw-papi">🔑 Ich bin Papi: Sicherung einspielen</button></div></div>';
+  };
+  const papiAnsicht = () => {
+    ov.innerHTML = '<div class="nw-box"><h2>🔑 Sicherung einspielen</h2><p>Nur für Papi: Wähle deine Sicherungsdatei oder füge den Sicherungstext ein. Token, Schlüssel und Ablaufdatum kommen zurück, dann läuft alles wieder.</p>' +
+      '<div class="btns"><label class="sich-lbl"><span class="btn sich-wahl">📂 Sicherungsdatei wählen</span><input id="nwDatei" class="sich-in" type="file" accept=".txt,text/plain"></label></div>' +
+      '<div class="field"><label for="nwText">📋 Oder Sicherungstext einfügen</label><textarea id="nwText" class="sich-txt" rows="3" placeholder="TSCHENT-O-MAT-SICHERUNG-1:…" autocomplete="off" spellcheck="false"></textarea></div>' +
+      '<div class="btns"><button type="button" class="btn nw-hol">♻️ Aus Text wiederherstellen</button><button type="button" class="btn nw-zur">← Zurück</button></div><div class="sich-m" id="nwMeld" role="status"></div></div>';
+  };
+  const nwEinspielen = (txt) => {
+    const o = sichWiederherstellen(txt);
+    if (!o || !(TOKEN || ELTERN_GERAET)) { sichMeldung(o ? "In dieser Sicherung steckt kein Token. Wähle eine andere Sicherung." : "Das ist keine gültige Sicherung. Der Text ist leer oder beschädigt.", "fehler"); return; }
+    ov.remove(); document.body.classList.remove("name-offen");
+    try { aufentZeigen(); render(); bestZeigen(); renderKalender(); } catch (e) {}
+  };
+  ov.addEventListener("change", (e) => { const inp = e.target; if (!inp || inp.id !== "nwDatei" || !inp.files || !inp.files[0]) return; inp.files[0].text().then(nwEinspielen).catch(() => sichMeldung("Die Datei konnte nicht gelesen werden.", "fehler")); });
   ov.addEventListener("click", (e) => {
     const n = e.target.closest(".nw-n"), ja = e.target.closest(".nw-ja");
     if (n) sicher(n.getAttribute("data-n"));
     else if (ja) fertig(ja.getAttribute("data-n"));
     else if (e.target.closest(".nw-nein")) liste();
+    else if (e.target.closest(".nw-papi")) papiAnsicht();
+    else if (e.target.closest(".nw-zur")) linkAnsicht();
+    else if (e.target.closest(".nw-hol")) { const t = ov.querySelector("#nwText"); nwEinspielen(t ? t.value : ""); }
   });
   document.body.appendChild(ov); document.body.classList.add("name-offen");
   if (einlAktiv()) {   // geschützt: nur mit persönlichem Link
-    ov.innerHTML = '<div class="nw-box"><h2>' + lockSvg(false) + ' Dein persönlicher Link</h2><p>Den TSCHENT-O-MAT öffnest du mit deinem persönlichen Link. Den hat dir Papi per WhatsApp geschickt. Tippe ihn dort einfach an, mehr musst du nicht tun.</p>' + (LINK_MELDUNG ? '<p><b>' + esc(LINK_MELDUNG) + '</b></p>' : "") + (EINL === null ? '<p class="hint">Die Verbindung zum Server fehlt gerade. Versuche es mit Empfang nochmals.</p>' : "") + "</div>";
+    linkAnsicht();
     return;
   }
   liste();   // die App kann nicht wissen, wer das Handy hat: immer «Wer bist du?», auch bei einem früher gespeicherten Namen

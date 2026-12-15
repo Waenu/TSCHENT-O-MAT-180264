@@ -488,6 +488,43 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
+async function tNameWahlSicherung(b) {   // Sicherung im Sperrfenster «Dein persönlicher Link» einspielen (3.48.0.0)
+  const tok = "github_pat_" + "S".repeat(30);
+  const txt = (o) => "TSCHENT-O-MAT-SICHERUNG-1:" + Buffer.from(JSON.stringify(o), "utf8").toString("base64");
+  const gut = txt({ t: tok, a: "2027-12-01", g: "geheim-1234", e: "1" });
+  {
+    const p = await seite(b, { ls: { token: "", absender: "" } });
+    const r0 = await p.evaluate(() => ({ da: !!document.getElementById("nameWahl"), knopf: !!document.querySelector("#nameWahl .nw-papi"), tok: TOKEN }));
+    ok("Sperrfenster: erscheint ohne Zugang, mit Knopf «Ich bin Papi: Sicherung einspielen»", r0.da && r0.knopf && !r0.tok, JSON.stringify(r0));
+    await p.click(".nw-papi"); await warte(p, 200);
+    await p.fill("#nwText", "Quatsch"); await p.click(".nw-hol"); await warte(p, 300);
+    const r1 = await p.evaluate(() => ({ da: !!document.getElementById("nameWahl"), meld: document.getElementById("nwMeld").textContent, tok: TOKEN }));
+    ok("Sperrfenster: ungültiger Text wird abgelehnt, Fenster bleibt, nichts gesetzt", r1.da && /keine gültige Sicherung/.test(r1.meld) && !r1.tok, JSON.stringify(r1));
+    await p.click(".nw-zur"); await warte(p, 150);
+    ok("Sperrfenster: «Zurück» zeigt wieder den Hinweis zum persönlichen Link", await p.evaluate(() => /persönlichen Link/.test(document.getElementById("nameWahl").textContent) && !!document.querySelector("#nameWahl .nw-papi")));
+    await p.click(".nw-papi"); await p.fill("#nwText", " " + gut.slice(0, 40) + "\n" + gut.slice(40) + " "); await p.click(".nw-hol"); await warte(p, 600);
+    const r2 = await p.evaluate(() => ({ da: !!document.getElementById("nameWahl"), tok: TOKEN, ls: localStorage.getItem("tm2t_token"), ab: localStorage.getItem("tm2t_tokAb"), key: GM_KEY, eltern: localStorage.getItem("tm2t_eltern"), verw: !document.getElementById("btnAnsichten").hidden, offen: document.body.classList.contains("name-offen") }));
+    ok("Sperrfenster: Text einspielen setzt Token, Ablaufdatum, Schlüssel und Eltern-Marke, Fenster schliesst, Verwaltung da", !r2.da && r2.tok === tok && r2.ls === tok && r2.ab === "2027-12-01" && r2.key === "geheim-1234" && r2.eltern === "1" && r2.verw && !r2.offen, JSON.stringify(r2).replace(tok, "<token>"));
+    ok("Sperrfenster (Text): keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+    await p.ctx.close();
+  }
+  {
+    const p = await seite(b, { ls: { token: "", absender: "" } });
+    await p.click(".nw-papi"); await warte(p, 200);
+    await p.setInputFiles("#nwDatei", { name: "TSCHENT-O-MAT-Sicherung-2026-12-15.txt", mimeType: "text/plain", buffer: Buffer.from(gut + "\n") }); await warte(p, 700);
+    const r = await p.evaluate(() => ({ da: !!document.getElementById("nameWahl"), tok: TOKEN, verw: !document.getElementById("btnAnsichten").hidden }));
+    ok("Sperrfenster: Sicherungsdatei einlesen geht ebenso", !r.da && r.tok === tok && r.verw, JSON.stringify(r).replace(tok, "<token>"));
+    ok("Sperrfenster (Datei): keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+    await p.ctx.close();
+  }
+  {
+    const p = await seite(b, { ls: { token: "", absender: "" } });
+    await p.click(".nw-papi"); await p.fill("#nwText", txt({ a: "2027-12-01", e: "1" })); await p.click(".nw-hol"); await warte(p, 300);
+    const r = await p.evaluate(() => ({ da: !!document.getElementById("nameWahl"), tok: TOKEN }));
+    ok("Sperrfenster: Sicherung ohne Token und ohne Schlüssel gilt als ungültig", r.da && !r.tok, JSON.stringify(r));
+    await p.ctx.close();
+  }
+}
 async function tSicherungText(b) {   // Sicherung als Text, ohne Datei (3.47.0.0)
   const tok = "github_pat_" + "E".repeat(30);
   const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01", gmKey: "geheim-1234", eltern: "1" }, heute: "2026-12-14" });
@@ -764,7 +801,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
