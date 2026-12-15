@@ -482,7 +482,7 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01" }, heute: "2026-12-14" });
   await warte(p, 800);
   const r = await p.evaluate(() => { const k = document.getElementById("btnAnsichten"), s = document.getElementById("syncK"); const rk = k.getBoundingClientRect(), rs = s ? s.getBoundingClientRect() : null; return { im: !!s && k.contains(s), hid: s ? s.hidden : null, imTitel: !!document.querySelector("#cal .cal-kopf #syncK"), rechts: rs ? Math.round(rk.right - rs.right) : null, h: rs ? Math.round(rs.height) : 0, offen: document.getElementById("bestKasten").hidden }; });
-  ok("Sync: 🔄 sitzt im Knopf Verwaltung, nicht mehr im Titel, ganz rechts, gross genug", r.im && !r.hid && !r.imTitel && r.rechts >= 0 && r.rechts <= 60 && r.h >= 44, JSON.stringify(r));
+  ok("Sync: 🔄 sitzt im Knopf Verwaltung, nicht mehr im Titel, ganz rechts, gross genug", r.im && !r.hid && !r.imTitel && r.rechts >= 0 && r.rechts <= 26 && r.h >= 44, JSON.stringify(r));
   const r2 = await p.evaluate(() => { SYNC_LAEUFT = true; document.getElementById("syncK").click(); return { info: document.getElementById("syncInfo").textContent, aufgeklappt: document.getElementById("btnAnsichten").getAttribute("aria-expanded") }; });
   ok("Sync: Tipp startet den Abgleich und öffnet die Verwaltung nicht", /läuft schon|Testversion/.test(r2.info) && r2.aufgeklappt === "false", JSON.stringify(r2));
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
@@ -524,6 +524,35 @@ async function tNameWahlSicherung(b) {   // Sicherung im Sperrfenster «Dein per
     ok("Sperrfenster: Sicherung ohne Token und ohne Schlüssel gilt als ungültig", r.da && !r.tok, JSON.stringify(r));
     await p.ctx.close();
   }
+}
+async function tXmasWarnung(b) {   // Weihnachts-Warnung (3.48.0.1): nur im Airbnb-Fenster, ⚠️ links vom 🔄
+  const tok = "github_pat_" + "W".repeat(30);
+  const p = await seite(b, { ls: { token: tok, papitoken: tok, tokAb: "2027-12-01" }, heute: "2026-12-14" });
+  const r1 = await p.evaluate(() => {
+    const n0 = new Date(), echt = dkey(n0.getFullYear(), n0.getMonth(), n0.getDate()), h = heuteKey();
+    const md = (k) => k.slice(5);
+    const rand = addDays(echt, 365);   // letzter Tag, den Airbnb liefert
+    BELEGT_OK = true; SPERRE = [md(rand), md(rand)];
+    const s = new Set(); for (let k = addDays(h, -1); k < rand; k = addDays(k, 1)) s.add(k);
+    BELEGT_AIR = s;
+    return xmasOffen().length;
+  });
+  ok("Weihnachts-Warnung: Nacht am Rand des Airbnb-Fensters (Tag 365) löst keine Warnung aus", r1 === 0, "offen: " + r1);
+  const r2 = await p.evaluate(() => {
+    const n0 = new Date(), echt = dkey(n0.getFullYear(), n0.getMonth(), n0.getDate()), h = heuteKey();
+    const k0 = addDays(echt, 200);
+    SPERRE = [k0.slice(5), k0.slice(5)];
+    const s = new Set(); for (let k = addDays(h, -1); k <= addDays(echt, 365); k = addDays(k, 1)) if (k !== k0) s.add(k);
+    BELEGT_AIR = s;
+    return xmasOffen().length;
+  });
+  ok("Weihnachts-Warnung: fehlende Sperre mitten im Fenster wird gemeldet", r2 >= 1, "offen: " + r2);
+  await p.evaluate(() => { zeigAns = true; bestZeigen(); });
+  await warte(p, 400);
+  const r3 = await p.evaluate(() => { const k = document.getElementById("btnAnsichten"), s = document.getElementById("syncK"), cs = getComputedStyle(k, "::after"); return { warn: k.classList.contains("warn"), after: cs.content, rechts: Math.round(k.getBoundingClientRect().right - s.getBoundingClientRect().right), links: getComputedStyle(k, "::after").order }; });
+  ok("Weihnachts-Warnung: ⚠️ steht, das 🔄 bleibt ganz rechts (höchstens 26 px vom Rand)", r3.warn && /⚠/.test(r3.after) && r3.rechts <= 26, JSON.stringify(r3));
+  ok("Weihnachts-Warnung: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
 }
 async function tSicherungText(b) {   // Sicherung als Text, ohne Datei (3.47.0.0)
   const tok = "github_pat_" + "E".repeat(30);
@@ -801,7 +830,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
