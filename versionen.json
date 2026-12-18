@@ -2,6 +2,19 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.49.0.1",
+      "datum": "2026-12-18",
+      "titel": "Reinigungstage: Liste und Sperre korrigiert",
+      "arten": [
+        "Fehler"
+      ],
+      "punkte": [
+        "Reinigungstage ohne passende Abreise (z. B. nach eurem eigenen Aufenthalt) stehen jetzt als eigene Zeile in der Reinigungsliste.",
+        "Die Sperre für die Familie beginnt bei der echten letzten Abreise und nicht 60 Tage früher. Die Vorschau im Schnellmodus zeigt nur künftige Nächte.",
+        "Vergangene Zeilen «ihr reist ab und reinigt selbst» und Wechseltage verschwinden aus der Reinigungsliste."
+      ]
+    },
+    {
       "v": "3.49.0.0",
       "datum": "2026-12-18",
       "titel": "Reinigungstage schnell markieren",

@@ -36,6 +36,7 @@ async function seite(browser, opt = {}) {
   await p.route("**/familie.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(opt.familie || { liste: {} }) }));
   await p.route("**/schalter.json*", (r) => (opt.schalter ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ werte: opt.schalter, plan: opt.plan }) }) : r.fulfill({ status: 404, body: "{}" })));
   if (opt.buchungen) await p.route("**/buchungen.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(opt.buchungen) }));
+  else await p.route("**/buchungen.json*", async (r) => { try { const res = await r.fetch(), j = await res.json(); delete j.reinigung; await r.fulfill({ response: res, body: JSON.stringify(j) }); } catch (e) { await r.continue(); } });   // echte Reinigungstage nicht in die Tests lassen (Prüfungen bleiben vom Datenstand unabhängig)
   await p.route("**api.github.com/**", async (r) => {
     const q = r.request(), m = q.method(), body = q.postData();
     p.api.push({ url: q.url(), m, body });
@@ -519,6 +520,13 @@ async function tReinSchnell(b) {   // Reinigungstage schnell markieren (3.49.0.0
   ok("Reinigungstage: Liste nennt beide Tage, Knöpfe «Morgen …» mit gesetztem Stand", r4.chip18 && r4.chip17 && r4.morgen && r4.beide, JSON.stringify(r4));
   await p.evaluate(() => { document.querySelector('[data-rein-chip="2026-12-19"]').click(); }); await warte(p, 900);
   ok("Reinigungstage: Tipp auf einen gesetzten Tag in der Liste entfernt ihn", puts.length === 2 && puts[1].length === 1 && puts[1][0].tag === "2026-12-18", JSON.stringify(puts));
+  const r5 = await p.evaluate(() => {
+    GAESTE = [{ arr: "2026-11-11", dep: "2026-11-15", name: "Marianne und Yolanda", typ: "fam" }, { arr: "2026-12-30", dep: "2027-01-03", name: "Marianne und ich", typ: "fam" }]; BUCH = [];
+    REIN_TAGE = [{ tag: "2026-12-19", ab: "2026-10-20" }, { tag: "2026-12-20", ab: "2026-10-21" }]; belegtMischen();
+    const h = reinigungsListeHtml(), z = (h.match(/<div class="rt-z rt-geplant">.*?<\/span><\/span><\/div>/s) || [""])[0];
+    return { ab: reinAbFuer("2026-12-19"), lose: /Sa 19\.12\.2026<\/b> und <b>So 20\.12\.2026<\/b>, deine Reinigungstage/.test(z) && !/Abreise/.test(z), alt: /15\.11\.2026/.test(h), chips: (h.match(/data-rein-chip=/g) || []).length };
+  });
+  ok("Reinigungstage ohne Abreise: eigene Zeile, Sperre ab echter Abreise (15.11.), Vergangenes nicht mehr in der Liste", r5.ab === "2026-11-15" && r5.lose && !r5.alt && r5.chips === 2, JSON.stringify(r5));
   ok("Reinigungstage: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
   const k = await seite(b, { ls: kind("Deborah"), heute: "2026-12-16" });
