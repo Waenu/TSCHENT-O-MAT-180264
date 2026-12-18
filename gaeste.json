@@ -79,6 +79,14 @@
       "kal": "Manuel"
     },
     {
+      "arr": "2027-05-21",
+      "dep": "2027-05-23",
+      "name": "Ganze Familie in Adelboden",
+      "typ": "fam",
+      "quelle": "kalender",
+      "kal": "Ganze Familie in Adelboden"
+    },
+    {
       "arr": "2027-08-21",
       "dep": "2027-08-28",
       "name": "Henry Cornall",
