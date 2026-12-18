@@ -19,6 +19,14 @@
       "typ": "airbnb"
     },
     {
+      "arr": "2026-12-30",
+      "dep": "2027-01-03",
+      "name": "Marianne und ich",
+      "typ": "fam",
+      "quelle": "kalender",
+      "kal": "Marianne und ich"
+    },
+    {
       "arr": "2027-01-11",
       "dep": "2027-01-15",
       "name": "Marianne und ich",
