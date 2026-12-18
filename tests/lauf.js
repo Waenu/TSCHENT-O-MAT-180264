@@ -485,6 +485,8 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   ok("Sync: 🔄 sitzt im Knopf Verwaltung, nicht mehr im Titel, ganz rechts, gross genug", r.im && !r.hid && !r.imTitel && r.rechts >= 0 && r.rechts <= 26 && r.h >= 44, JSON.stringify(r));
   const r2 = await p.evaluate(() => { SYNC_LAEUFT = true; document.getElementById("syncK").click(); return { info: document.getElementById("syncInfo").textContent, aufgeklappt: document.getElementById("btnAnsichten").getAttribute("aria-expanded") }; });
   ok("Sync: Tipp startet den Abgleich und öffnet die Verwaltung nicht", /läuft schon|Testversion/.test(r2.info) && r2.aufgeklappt === "false", JSON.stringify(r2));
+  const an = await p.evaluate(() => { const e = document.getElementById("syncK"); e.classList.add("dreht"); const o = {}; for (const c of ["", "ruhig", "ruhig aus"]) { document.documentElement.className = c; o[c || "voll"] = getComputedStyle(e).animationName; } e.classList.remove("dreht"); document.documentElement.className = ""; return o; });
+  ok("Sync: 🔄 dreht sich beim Abgleich auch bei «Bewegung» ruhig oder aus (3.48.0.2)", Object.values(an).every((v) => v === "syncDreh"), JSON.stringify(an));
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
