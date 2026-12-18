@@ -490,6 +490,42 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
+async function tReinSchnell(b) {   // Reinigungstage schnell markieren (3.49.0.0)
+  let stand = { buchungen: [{ name: "Miriam", arr: "2026-12-12", dep: "2026-12-17", selbst: false, pers: 2, betrag: 0, rechnung: "", bestaetigt: "2026-12-01T10:00" }], logbuch: [], reinigung: [] };
+  const puts = [];
+  const api = (url, m, body) => {
+    if (!/contents\/buchungen\.json/.test(url)) return null;
+    if (m === "GET") return { body: { sha: "x", content: b64(stand) } };
+    stand = JSON.parse(Buffer.from(JSON.parse(body).content, "base64").toString()); puts.push(stand.reinigung); return { status: 200, body: { content: { sha: "y" } } };
+  };
+  const p = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-16", buchungen: JSON.parse(JSON.stringify(stand)), api });
+  const auf = () => p.evaluate(() => { setRechner(true); document.querySelectorAll("#rechner details").forEach((d) => (d.open = true)); renderKalender(); });
+  await auf(); await warte(p, 600);
+  const r0 = await p.evaluate(() => { const bar = document.getElementById("reinBar"); return { da: !!bar && !bar.hidden && !!bar.querySelector("[data-rein-an]") }; });
+  ok("Reinigungstage: Knopf «Reinigungstage markieren» steht im Kalender (Papi)", r0.da, JSON.stringify(r0));
+  await p.click("[data-rein-an]"); await warte(p, 300);
+  await p.evaluate(() => { document.querySelector('#calGrid [data-k="2026-12-18"]').click(); }); await warte(p, 150);
+  await p.evaluate(() => { document.querySelector('#calGrid [data-k="2026-12-19"]').click(); }); await warte(p, 300);
+  const r1 = await p.evaluate(() => ({ txt: document.getElementById("reinBar").innerText.replace(/\s+/g, " "), sp: [...document.querySelectorAll("#calGrid .rein-sp")].map((c) => c.dataset.k).filter((k) => k.startsWith("2026-12")), kaesten: document.querySelectorAll("#calGrid .bk.rk.rein").length, sm: document.querySelector('#calGrid [data-k="2026-12-18"]').innerText.includes("🧽"), modus: !!REIN_MODUS }));
+  ok("Reinigungstage: zwei Tage markiert, Sperre-Vorschau 17.–18.12., zwei rote Kästchen, kein 🧽 in der Zelle", r1.modus && /2 Tage markiert/.test(r1.txt) && /17\.12\.2026 bis .*19\.12\.2026 nichts buchen/.test(r1.txt) && r1.sp.join() === "2026-12-17,2026-12-18" && r1.kaesten === 2 && !r1.sm, JSON.stringify(r1));
+  await p.evaluate(() => { document.querySelector('#calGrid [data-k="2026-12-10"]').click(); }); await warte(p, 150);
+  const r2 = await p.evaluate(() => ({ aus: document.querySelector('#calGrid [data-k="2026-12-10"]').disabled, n: REIN_MODUS.tage.size }));
+  ok("Reinigungstage: ein vergangener Tag lässt sich nicht markieren", r2.aus && r2.n === 2, JSON.stringify(r2));
+  await p.click("[data-rein-ok]"); await warte(p, 900);
+  const r3 = await p.evaluate(() => ({ modus: !!REIN_MODUS, tage: REIN_TAGE.map((x) => x.tag + "/" + x.ab).join() }));
+  ok("Reinigungstage: «Fertig» speichert beide Tage in einem Schreibvorgang mit Abreise 17.12.", puts.length === 1 && !r3.modus && puts[0].length === 2 && puts[0][0].ab === "2026-12-17" && r3.tage === "2026-12-18/2026-12-17,2026-12-19/2026-12-17", JSON.stringify({ puts, r3 }));
+  await p.evaluate(() => { document.getElementById("bestKasten").hidden = false; bestZeigen(); }); await warte(p, 400);
+  const r4 = await p.evaluate(() => { const h = reinigungsListeHtml(); return { chip18: /data-rein-chip="2026-12-18" aria-pressed="true"/.test(h), chip17: /data-rein-chip="2026-12-17" aria-pressed="false"/.test(h), morgen: /Morgen · Do 17\.12\./.test(h), beide: /Fr 18\.12\.2026<\/b> und <b>Sa 19\.12\.2026<\/b>, deine Reinigungstage/.test(h) }; });
+  ok("Reinigungstage: Liste nennt beide Tage, Knöpfe «Morgen …» mit gesetztem Stand", r4.chip18 && r4.chip17 && r4.morgen && r4.beide, JSON.stringify(r4));
+  await p.evaluate(() => { document.querySelector('[data-rein-chip="2026-12-19"]').click(); }); await warte(p, 900);
+  ok("Reinigungstage: Tipp auf einen gesetzten Tag in der Liste entfernt ihn", puts.length === 2 && puts[1].length === 1 && puts[1][0].tag === "2026-12-18", JSON.stringify(puts));
+  ok("Reinigungstage: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+  const k = await seite(b, { ls: kind("Deborah"), heute: "2026-12-16" });
+  const rk = await k.evaluate(() => { setRechner(true); renderKalender(); const bar = document.getElementById("reinBar"); return { sicht: !!bar && !bar.hidden && !!bar.querySelector("button") }; });
+  ok("Reinigungstage: ein Kind sieht den Knopf nicht", !rk.sicht, JSON.stringify(rk));
+  await k.ctx.close();
+}
 async function tNameWahlSicherung(b) {   // Sicherung im Sperrfenster «Dein persönlicher Link» einspielen (3.48.0.0)
   const tok = "github_pat_" + "S".repeat(30);
   const txt = (o) => "TSCHENT-O-MAT-SICHERUNG-1:" + Buffer.from(JSON.stringify(o), "utf8").toString("base64");
@@ -832,7 +868,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
