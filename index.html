@@ -1835,7 +1835,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.50.0.2";
+let VERSION = "3.50.0.3";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -6933,19 +6933,27 @@ const MAMI_HASH = "71212f661d7582f84a103bc2f15fc6d5d3e60eb85cd3bec04459d68aa8e09
 let MAMI = false;
 try { MAMI = localStorage.getItem("tm2_mami") === "1"; } catch (e) {}
 const mamiAn = () => MAMI && !TOKEN && !ABSENDER;
+function mamiUmschalten() {   // Mami-Link: das Handy wird zu Mamis Handy, eine gewählte Kind-Ansicht endet (seit 3.50.0.3)
+  try { localStorage.setItem("tm2_mami", "1"); } catch (e) {}
+  MAMI = true;
+  if (!TOKEN && ABSENDER) { ABSENDER = ""; try { localStorage.setItem("tm2_absender", ""); localStorage.removeItem("tm2_namefix"); localStorage.removeItem("tm2_absender_ts"); } catch (e) {} return true; }
+  return false;
+}
 async function mamiPruefen() {
   const m = /[#&]mami=([^&]+)/.exec(location.hash || "");
   if (!m) return;
+  let wechsel = false;
   try {
     const code = decodeURIComponent(m[1]);
     if (code === "aus") { localStorage.removeItem("tm2_mami"); MAMI = false; }
     else if (window.crypto && crypto.subtle) {
       const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
       const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      if (hex === MAMI_HASH) { localStorage.setItem("tm2_mami", "1"); MAMI = true; }
+      if (hex === MAMI_HASH) wechsel = mamiUmschalten();
     }
   } catch (e) {}
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  if (wechsel) { try { location.reload(); return; } catch (e) {} }   // die Kind-Ansicht war gewählt: neu starten, damit alles zu Mami passt
   try { aufentZeigen(); render(); bestZeigen(); renderKalender(); } catch (e) {}
 }
 // ===== Name beim ersten Öffnen wählen und sperren (Kinder und Partner). Papi (Token) und Mami (Link) werden nicht gefragt. =====

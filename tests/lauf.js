@@ -575,6 +575,21 @@ async function tMami(b) {   // Marianne: Kurtaxe-Ansicht, nur Ansehen (3.50.0.0)
     ok("Testleiste: «Zurück zu Papi» beendet Mariannes Ansicht", !z.mami && z.token && z.knopf === true, JSON.stringify(z));
     await q.ctx.close();
   }
+  {   // Mami-Link auf einem Handy mit Kind-Ansicht (3.50.0.3)
+    const q = await seite(b, { ls: Object.assign(kind("Jerome"), { token: "" }), heute: "2026-12-20", buchungen: buch });
+    const v = await q.evaluate(() => ({ vorher: ABSENDER, mami: mamiAn() }));
+    const w = await q.evaluate(() => ({ wechsel: mamiUmschalten(), abs: localStorage.getItem("tm2_absender"), fix: localStorage.getItem("tm2_namefix"), mami: localStorage.getItem("tm2_mami") }));
+    await q.reload({ waitUntil: "load" }); await warte(q, 2200);
+    const n = await q.evaluate(() => ({ abs: ABSENDER, mami: mamiAn(), knopf: !document.getElementById("btnMami").hidden, streifen: !document.getElementById("mamiStreifen").hidden }));
+    ok("Mami-Link auf einem Handy mit Kind-Ansicht (Jerome): Kind-Ansicht endet, Mamis Ansicht mit Knopf «Kurtaxe»", v.vorher === "Jerome" && !v.mami && w.wechsel === true && w.abs === "" && w.fix === null && w.mami === "1" && n.abs === "" && n.mami && n.knopf && n.streifen, JSON.stringify({ v, w, n }));
+    const r = await q.evaluate(() => mamiUmschalten());
+    ok("Mami-Link auf einem Mami-Handy ändert nichts weiter", r === false);
+    await q.ctx.close();
+    const pp = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-20", buchungen: buch });
+    const rp = await pp.evaluate(() => ({ r: mamiUmschalten(), token: !!TOKEN, abs: ABSENDER })); 
+    ok("Mami-Link auf Papis Handy lässt Papi unberührt (Token bleibt)", rp.r === false && rp.token && rp.abs === "", JSON.stringify(rp));
+    await pp.ctx.close();
+  }
   const pa = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-20", buchungen: buch });
   const r5 = await pa.evaluate(() => document.getElementById("btnMami").hidden);
   ok("Papi und Kinder sehen den Knopf «Kurtaxe» nicht", r5 === true); await pa.ctx.close();

@@ -2,6 +2,17 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.50.0.3",
+      "datum": "2026-12-20",
+      "titel": "Mami-Link stellt das Handy auf Mami um",
+      "arten": [
+        "Fehler"
+      ],
+      "punkte": [
+        "Öffnet man auf einem Handy mit Kind-Ansicht (zum Beispiel Jerome) den Mami-Link, endet die Kind-Ansicht und das Handy zeigt Mamis Ansicht mit dem Knopf «🧾 Kurtaxe». Vorher blieb die Kind-Ansicht ohne Hinweis stehen."
+      ]
+    },
+    {
       "v": "3.50.0.2",
       "datum": "2026-12-20",
       "titel": "Glossar Datenschutz: Mariannes Zugang zur Kurtaxe",
