@@ -37,6 +37,7 @@ async function seite(browser, opt = {}) {
   await p.route("**/schalter.json*", (r) => (opt.schalter ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ werte: opt.schalter, plan: opt.plan }) }) : r.fulfill({ status: 404, body: "{}" })));
   if (opt.buchungen) await p.route("**/buchungen.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(opt.buchungen) }));
   else await p.route("**/buchungen.json*", async (r) => { try { const res = await r.fetch(), j = await res.json(); delete j.reinigung; await r.fulfill({ response: res, body: JSON.stringify(j) }); } catch (e) { await r.continue(); } });   // echte Reinigungstage nicht in die Tests lassen (Prüfungen bleiben vom Datenstand unabhängig)
+  if (opt.gm) await p.route("**script.google.com/**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(opt.gm) }));
   await p.route("**api.github.com/**", async (r) => {
     const q = r.request(), m = q.method(), body = q.postData();
     p.api.push({ url: q.url(), m, body });
@@ -534,6 +535,52 @@ async function tReinSchnell(b) {   // Reinigungstage schnell markieren (3.49.0.0
   ok("Reinigungstage: ein Kind sieht den Knopf nicht", !rk.sicht, JSON.stringify(rk));
   await k.ctx.close();
 }
+async function tMami(b) {   // Marianne: Kurtaxe-Ansicht, nur Ansehen (3.50.0.0)
+  const buch = { buchungen: [
+    { name: "Manuel", arr: "2027-01-04", dep: "2027-01-07", selbst: false, pers: 5, betrag: 1006.8 - 46.8, rechnung: "Anreise\tMo\nFreunde\t3\nKurtaxe Adelboden\tCHF 46.80\nTotal laut Rechner\tCHF 1006.80", bestaetigt: "2026-11-26T12:52" },
+    { name: "Jerome", arr: "2026-12-10", dep: "2026-12-13", selbst: false, pers: 2, betrag: 420, rechnung: "Anreise\tMi\nTotal laut Rechner\tCHF 420.–", bestaetigt: "2026-11-01T10:00", bezahlt: "2026-12-15T09:00" }], logbuch: [] };
+  const gm = { ok: true, listen: [{ buchung: "TEST:Manuel|2027-01-04|2027-01-07", gesendet: "2026-12-19T10:00", freunde: [{ vorname: "Julia", name: "Meier", geb: "1990-05-04", geschlecht: "w", nat: "Schweiz" }, { vorname: "Alex", name: "Keller", geb: "1988-02-11", geschlecht: "m", nat: "Schweiz" }] }], mails: [] };
+  const p = await seite(b, { ls: { mami: "1", token: "", absender: "", gmKey: "abc12345" }, heute: "2026-12-20", buchungen: buch, gm });
+  const r0 = await p.evaluate(() => ({ knopf: !document.getElementById("btnMami").hidden, mami: mamiAn() }));
+  ok("Marianne: Knopf «Kurtaxe» ist da", r0.knopf && r0.mami, JSON.stringify(r0));
+  await p.click("#btnMami"); await warte(p, 800);
+  const r1 = await p.evaluate(() => {
+    const k = document.getElementById("mamiKasten"), t = k.textContent.replace(/\s+/g, " ");
+    return { offen: !k.hidden, karten: k.querySelectorAll(".mami-b").length, ub: k.querySelectorAll(".ub-k").length, preis: k.querySelectorAll(".rechd").length, bezahlt: /bezahlt am Di 15\.12\.2026/.test(t), offenZ: /noch offen: CHF 1.006\.80/.test(t) || /noch offen: CHF 1'006\.80/.test(t) || /noch offen/.test(t), julia: /Julia Meier/.test(t) && /04\.05\.1990/.test(t) && /Alex Keller/.test(t), loesch: k.querySelectorAll("[data-gmdel],[data-bweg],[data-bdel],[data-abgweg],[data-anweg],[data-eask],[data-sond-del]").length, acts: [...k.querySelectorAll(".vk-acts")].every((x) => x.children.length === 0), taste: [...k.querySelectorAll("button")].map((x) => x.textContent.trim()).filter((x) => /löschen|entfernen|bestätigen|stornieren|ablehnen/i.test(x)) };
+  });
+  ok("Marianne: beide Aufenthalte mit Übersicht, Preisberechnung, Zahlungsstand und Liste der Freunde", r1.offen && r1.karten === 2 && r1.ub >= 1 && r1.preis >= 1 && r1.bezahlt && r1.offenZ && r1.julia, JSON.stringify(r1));
+  ok("Marianne: nichts zum Löschen oder Ändern, keine Knöpfe in den Aktionen", r1.loesch === 0 && r1.acts && r1.taste.length === 0, JSON.stringify(r1));
+  await p.evaluate(() => { const c = document.querySelector('[data-mami-sel^="Manuel"]'); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); const a = document.getElementById("mamiAdr"); a.value = "marianne@example.ch"; a.dispatchEvent(new Event("input", { bubbles: true })); });
+  await warte(p, 200);
+  const r2 = await p.evaluate(() => { const a = document.getElementById("mamiMail"), h = a.getAttribute("href") || "", body = decodeURIComponent(h.split("body=")[1] || ""); return { h: h.slice(0, 50), aus: a.classList.contains("aus"), ohneJerome: !/Jerome/.test(body), hat: /Manuel/.test(body) && /Julia/.test(body) && /Geburtsdatum: 04\.05\.1990/.test(body) && /Nationalität: Schweiz/.test(body) && /Kurtaxe der Freunde/.test(body) && /noch offen/.test(body), n: document.getElementById("mamiN").textContent }; });
+  ok("Marianne: Mail an die eigene Adresse mit den ausgewählten Aufenthalten und allen Angaben", /^mailto:marianne@example\.ch\?subject=/.test(r2.h) && !r2.aus && r2.ohneJerome && r2.hat && /1 Aufenthalt ausgewählt/.test(r2.n), JSON.stringify(r2));
+  await p.evaluate(() => { const c = document.querySelector('[data-mami-sel^="Manuel"]'); c.checked = false; c.dispatchEvent(new Event("change", { bubbles: true })); });
+  const r3 = await p.evaluate(() => ({ aus: document.getElementById("mamiMail").classList.contains("aus"), href: document.getElementById("mamiMail").getAttribute("href") }));
+  ok("Marianne: ohne Auswahl ist der Mailknopf gesperrt", r3.aus && !r3.href, JSON.stringify(r3));
+  ok("Marianne: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  ok("Die Mailadresse steht nicht im Programmtext (öffentliches Repo)", !/bluewin|mariannewerder/i.test(lesen("index.html")));
+  await p.ctx.close();
+  const o = await seite(b, { ls: { mami: "1", token: "", absender: "" }, heute: "2026-12-20", buchungen: buch });
+  await o.click("#btnMami"); await warte(o, 500);
+  const r4 = await o.evaluate(() => ({ feld: !!document.getElementById("mamiKey"), karten: document.querySelectorAll("#mamiKasten .mami-b").length }));
+  ok("Marianne: ohne Schlüssel fragt die Ansicht danach, die Aufenthalte sind trotzdem sichtbar", r4.feld && r4.karten === 2, JSON.stringify(r4));
+  await o.ctx.close();
+  {   // Chip «Marianne» in der orangen Testleiste und zurück zu Papi (3.50.0.1)
+    const q = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-20", buchungen: buch });
+    await q.click('[data-tans="Marianne"]'); await warte(q, 2500);
+    const m = await q.evaluate(() => ({ mami: mamiAn(), knopf: !document.getElementById("btnMami").hidden, balken: /Ansicht: Marianne/.test(document.getElementById("testBalken").innerText), token: !!TOKEN }));
+    ok("Testleiste: Chip «Marianne» zeigt Mariannes Ansicht mit dem Knopf «Kurtaxe»", m.mami && m.knopf && m.balken && !m.token, JSON.stringify(m));
+    await q.click('[data-tans="Papi"]'); await warte(q, 2500);
+    const z = await q.evaluate(() => ({ mami: mamiAn(), token: !!TOKEN, knopf: document.getElementById("btnMami").hidden }));
+    ok("Testleiste: «Zurück zu Papi» beendet Mariannes Ansicht", !z.mami && z.token && z.knopf === true, JSON.stringify(z));
+    await q.ctx.close();
+  }
+  const pa = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-20", buchungen: buch });
+  const r5 = await pa.evaluate(() => document.getElementById("btnMami").hidden);
+  ok("Papi und Kinder sehen den Knopf «Kurtaxe» nicht", r5 === true); await pa.ctx.close();
+  const k = await seite(b, { ls: kind("Deborah"), heute: "2026-12-20", buchungen: buch });
+  const r6 = await k.evaluate(() => document.getElementById("btnMami").hidden); ok("Kind sieht den Knopf «Kurtaxe» nicht", r6 === true); await k.ctx.close();
+}
 async function tNameWahlSicherung(b) {   // Sicherung im Sperrfenster «Dein persönlicher Link» einspielen (3.48.0.0)
   const tok = "github_pat_" + "S".repeat(30);
   const txt = (o) => "TSCHENT-O-MAT-SICHERUNG-1:" + Buffer.from(JSON.stringify(o), "utf8").toString("base64");
@@ -876,7 +923,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Mami Kurtaxe", tMami], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();

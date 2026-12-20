@@ -2,6 +2,42 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.50.0.2",
+      "datum": "2026-12-20",
+      "titel": "Glossar Datenschutz: Mariannes Zugang zur Kurtaxe",
+      "arten": [
+        "Text"
+      ],
+      "punkte": [
+        "Das Kapitel «Datenschutz» nennt, dass Mami die Listen der Freunde für die Kurtaxe sieht (Schlüssel auf ihrem Handy, nur ansehen und per Mail senden)."
+      ]
+    },
+    {
+      "v": "3.50.0.1",
+      "datum": "2026-12-20",
+      "titel": "Testversion: Ansicht «Marianne»",
+      "arten": [
+        "Funktion"
+      ],
+      "punkte": [
+        "Orange Testleiste: neuer Chip «Marianne» zeigt, was Marianne sieht. «Zurück zu Papi» führt zurück. Nur die Testversion ist betroffen."
+      ]
+    },
+    {
+      "v": "3.50.0.0",
+      "datum": "2026-12-20",
+      "titel": "Kurtaxe-Ansicht für Marianne",
+      "arten": [
+        "Neu",
+        "Funktion"
+      ],
+      "punkte": [
+        "Mariannes Ansicht hat den Knopf «🧾 Kurtaxe»: alle Aufenthalte mit «Wer ist wann da?», Preisberechnung, Zahlungsstand und der Liste der Freunde (nur Ansehen, nichts ändern oder löschen).",
+        "Ausgewählte Aufenthalte schickt sie sich per Mail (Mailadresse nur auf ihrem Handy), per Teilen-Menü oder als kopierten Text.",
+        "Den Schlüssel des Briefkastens trägt sie einmal auf ihrem Handy ein."
+      ]
+    },
+    {
       "v": "3.49.0.1",
       "datum": "2026-12-18",
       "titel": "Reinigungstage: Liste und Sperre korrigiert",
