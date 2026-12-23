@@ -1835,7 +1835,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.50.2.1";
+let VERSION = "3.50.3.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -7721,6 +7721,8 @@ function reinigungsTermine() {
     const frei = Array.from(BELEGT_AIR).filter((k) => !famNacht(k) && !stays.some((st) => !st.fam && st.arr <= k && k < st.dep)).sort();
     frei.forEach((k) => { const l = stays[stays.length - 1]; if (l && l.ohneName && l.dep === k) l.dep = addDays(k, 1); else stays.push({ arr: k, dep: addDays(k, 1), name: "Airbnb (ohne Name)", typ: "airbnb", ohneName: true }); });
   }
+  { const eig = (st) => st.fam || st.typ === "fam";   // eine einzelne Airbnb-Nacht ohne Namen zwischen zwei Familien-Aufenthalten ist ein Puffer, kein Gast: ein Reinigungstag statt zwei (seit 3.50.3.0)
+    for (let i = stays.length - 1; i >= 0; i--) { const st = stays[i]; if (st.ohneName && st.dep === addDays(st.arr, 1) && stays.some((v) => eig(v) && v.dep === st.arr) && stays.some((v) => eig(v) && v.arr === st.dep)) stays.splice(i, 1); } }
   const naechste = (k) => stays.filter((st) => st.arr >= k).sort((p, q) => (p.arr < q.arr ? -1 : 1))[0] || null;
   const out = [];
   stays.forEach((st) => {

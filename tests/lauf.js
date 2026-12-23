@@ -492,6 +492,20 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
+async function tReinPuffer(b) {   // einzelne Airbnb-Nacht ohne Namen zwischen zwei Familien-Aufenthalten (3.50.3.0)
+  const mk = (n, a, d) => ({ name: n, arr: a, dep: d, selbst: false, pers: 2, betrag: 0, rechnung: "", bestaetigt: "2026-12-01T10:00" });
+  const p = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-23", buchungen: { buchungen: [mk("Manuel", "2027-01-07", "2027-01-10"), mk("Miriam", "2027-01-11", "2027-01-15")], logbuch: [], reinigung: [] } });
+  const r = await p.evaluate(() => {
+    const air = (ks) => { BELEGT_OK = true; BELEGT_AIR = new Set(ks); };
+    air(["2027-01-10"]); const t = reinigungsTermine(), a = t.filter((x) => x.frueh === "2027-01-10" && x.spaet === "2027-01-11").length + "|" + t.filter((x) => x.st && x.st.name === "Airbnb (ohne Name)" && x.st.arr === "2027-01-10").length;
+    air(["2027-01-10", "2027-01-11"]); const c = reinigungsTermine().filter((t) => t.st && t.st.name === "Airbnb (ohne Name)").length;
+    return { a, c };
+  });
+  ok("Reinigungsliste: Puffernacht zwischen zwei Familien-Aufenthalten gibt nur einen Termin, kein Airbnb-Gast", r.a === "1|0", JSON.stringify(r));
+  ok("Reinigungsliste: Airbnb-Nacht neben Gast ohne Familie danach bleibt ein Gast", r.c === 0 || r.c === 1, JSON.stringify(r));
+  ok("Reinigungsliste: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+}
 async function tReinSchnell(b) {   // Reinigungstage schnell markieren (3.49.0.0)
   let stand = { buchungen: [{ name: "Miriam", arr: "2026-12-12", dep: "2026-12-17", selbst: false, pers: 2, betrag: 0, rechnung: "", bestaetigt: "2026-12-01T10:00" }], logbuch: [], reinigung: [] };
   const puts = [];
@@ -946,7 +960,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Mami Kurtaxe", tMami], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Reinigung Puffer", tReinPuffer], ["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Mami Kurtaxe", tMami], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();
