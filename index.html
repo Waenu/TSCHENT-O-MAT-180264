@@ -1835,7 +1835,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.50.0.3";
+let VERSION = "3.50.1.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -6932,7 +6932,8 @@ try { TOKEN = localStorage.getItem("tm2_token") || ""; } catch (e) {}
 const MAMI_HASH = "71212f661d7582f84a103bc2f15fc6d5d3e60eb85cd3bec04459d68aa8e09e12";
 let MAMI = false;
 try { MAMI = localStorage.getItem("tm2_mami") === "1"; } catch (e) {}
-const mamiAn = () => MAMI && !TOKEN && !ABSENDER;
+let MAMI_VOR = false;   // Papi «Ansicht als Marianne» (nur bis zum Neuladen, nie gespeichert)
+const mamiAn = () => (MAMI && !TOKEN && !ABSENDER) || (MAMI_VOR && !!TOKEN && !ABSENDER);
 function mamiUmschalten() {   // Mami-Link: das Handy wird zu Mamis Handy, eine gewählte Kind-Ansicht endet (seit 3.50.0.3)
   try { localStorage.setItem("tm2_mami", "1"); } catch (e) {}
   MAMI = true;
@@ -8557,12 +8558,12 @@ function bestZeigen() {
   }
   OFFEN = OFFEN.filter((x) => x.dep >= h && !BUCH.some((y) => bKey(y) === bKey(x)));
   listeSichern("tm2_offen", OFFEN);
-  { document.getElementById("mamiStreifen").hidden = !mamiAn(); mamiKnopf(); }
+  { document.getElementById("mamiStreifen").hidden = !mamiAn() || MAMI_VOR; mamiKnopf(); }
   infoAnwenden();
   if ((TOKEN || mamiAn()) && GM_LISTEN === null && !GM_STATUS) gmLaden();   // auch bei «Ansicht als» und bei Marianne (seit 3.50.0.0)
   //: Namen der Freunde (seit 3.37.0.6)
-  { const ks = document.getElementById("kindStreifen"); ks.hidden = !(TOKEN && ABSENDER); document.body.classList.toggle("kind-an", !ks.hidden); if (!ks.hidden) document.getElementById("kindStreifenTxt").textContent = "👁️ Ansicht als " + ABSENDER; }
-  if ((!TOKEN && !bestMsg) || (TOKEN && ABSENDER)) { k.hidden = true; k.innerHTML = ""; kn.hidden = true; return; }   // Papi «Ansicht als»: keine Papi-Verwaltung, zurück nur über «Zurück zu Papi» (seit 3.16.3.0)
+  { const ks = document.getElementById("kindStreifen"); ks.hidden = !(TOKEN && (ABSENDER || MAMI_VOR)); document.body.classList.toggle("kind-an", !ks.hidden); if (!ks.hidden) document.getElementById("kindStreifenTxt").textContent = (MAMI_VOR ? "👩 Ansicht als Marianne" : "👁️ Ansicht als " + ABSENDER); }
+  if ((!TOKEN && !bestMsg) || (TOKEN && (ABSENDER || MAMI_VOR))) { k.hidden = true; k.innerHTML = ""; kn.hidden = true; return; }   // Papi «Ansicht als»: keine Papi-Verwaltung, zurück nur über «Zurück zu Papi» (seit 3.16.3.0)
   kn.classList.toggle("warn", !!(TOKEN && !ABSENDER && xmasOffen().length));
   { let an = kn.querySelector(".alarm-n"); if (!an) { an = document.createElement("span"); an.className = "alarm-n"; kn.insertBefore(an, document.getElementById("syncK")); }
     const zeig = !!(TOKEN && !ABSENDER), nA = zeig ? punkteOffen() : 0;
@@ -8575,7 +8576,7 @@ function bestZeigen() {
   if (bestMsg && !(TOKEN && ABSENDER)) s += '<p class="best-msg">' + bestMsg + "</p>";   // ohne «Schliessen»: reine Meldungen verschwinden nach 10 Sekunden, solche mit Knopf beim nächsten Tipp (seit 2.120.7.0)
   clearTimeout(BM_T); if (TOKEN && bestMsg && !/<(a|button)\b/.test(bestMsg)) { const m = bestMsg; BM_T = setTimeout(() => { if (bestMsg === m) { bestMsg = ""; bestZeigen(); } }, 10000); }
   if (TOKEN) {
-    if (!TEST_MODUS) s += '<div class="field"><label>👁️ Ansicht als</label><div class="zchips" id="ansichtChips" style="flex-wrap:wrap">' + ["", ...ABS].map((n) => '<button type="button" class="zchip" data-ans="' + esc(n) + '" aria-pressed="' + (n === (ABS.indexOf(ABSENDER) >= 0 ? ABSENDER : "")) + '">' + esc(n || "Eltern") + "</button>").join("") + '</div></div><p class="hint">Zeigt dir die Startseite und «👤 Meine Verwaltung» so, wie dieses Kind sie sieht. Nur auf diesem Handy. Die Angaben im Profil des Kindes (IBAN, TWINT …) siehst du nicht, sie sind nur auf seinem Handy. Zurück kommst du mit «Zurück zu Papi» im blauen Streifen oben.</p>';
+    if (!TEST_MODUS) s += '<div class="field"><label>👁️ Ansicht als</label><div class="zchips" id="ansichtChips" style="flex-wrap:wrap">' + ["", ...ABS, "Marianne"].map((n) => '<button type="button" class="zchip" data-ans="' + esc(n) + '" aria-pressed="' + (n === "Marianne" ? MAMI_VOR : !MAMI_VOR && n === (ABS.indexOf(ABSENDER) >= 0 ? ABSENDER : "")) + '">' + esc(n || "Eltern") + "</button>").join("") + '</div></div><p class="hint">Zeigt dir die Startseite und «👤 Meine Verwaltung» so, wie dieses Kind sie sieht. Nur auf diesem Handy. Die Angaben im Profil des Kindes (IBAN, TWINT …) siehst du nicht, sie sind nur auf seinem Handy. Zurück kommst du mit «Zurück zu Papi» im blauen Streifen oben.</p>';
     if (ABSENDER) { k.innerHTML = s; return; }
     s += '<p class="hint">Pro Person ein Titel mit der nächsten Buchung. Die Zahl zeigt, wie viel dort noch zu tun ist, orange oder rot bei Dringendem (Konflikt, Airbnb-Sperre). ✓ heisst: alles erledigt. Darunter stehen die früheren Aufenthalte.</p>';
     s += '<details class="leg-det"><summary>🎨 Legende</summary><p class="leg-h">Kästchen in «Zu tun»</p><div class="zt-leg"><span><i class="r"></i>dringend</span><span><i></i>offen</span><span><i class="g">✓</i>erledigt (blau)</span><span><i class="r">!</i>Hinweis</span></div><p class="hint">Dringend (rot) sind: in Airbnb sperren, ein Konflikt mit einem Airbnb-Gast, ein falsch gesperrter Abreisetag, eine Änderung, die du melden musst, und eine Endreinigung mit abgelaufener Frist oder geänderten Anteilen. Alles andere ist offen (leer), bis du es abhakst.</p><p class="leg-h">Rahmen der Karten</p><div class="zt-leg"><span><i class="o"></i>noch etwas zu tun</span><span><i class="r"></i>dringend oder Frist abgelaufen</span><span><i class="b"></i>erledigt oder wartet auf die Zahlung</span><span><i class="y"></i>Vorbehalt</span><span><i class="n"></i>neutral, vorbei</span></div></details>';
@@ -8801,7 +8802,7 @@ async function bescheidVermerken(key) {
 }
 function blaseZu() { const bl = document.getElementById("calBlase"); if (bl) bl.hidden = true; }   // offene Tagesinfo im Kalender schliessen, sonst bleibt sie mit der Ansicht der alten Rolle stehen
 function zurElternAnsicht() {
-  blaseZu();
+  blaseZu(); MAMI_VOR = false;
   ABSENDER = ""; try { localStorage.setItem("tm2_absender", ""); localStorage.setItem("tm2_absender_ts", ""); } catch (e2) {}
   aufentZeigen(); render(); bestZeigen(); renderKalender();
   ladeBuchungen().then(() => { aufentZeigen(); render(); bestZeigen(); renderKalender(); });   // frische Daten, ein Neuladen der Seite ist nicht nötig
@@ -9143,6 +9144,7 @@ document.getElementById("bestKasten").addEventListener("click", async (e) => {  
 });
 function ansichtSetzen(v) {   // Papi «Ansicht als» (Chips seit 3.16.2.1)
     blaseZu();
+    MAMI_VOR = v === "Marianne";
     ABSENDER = ABS.indexOf(v) >= 0 ? v : "";
     try { localStorage.setItem("tm2_absender", ABSENDER); localStorage.setItem("tm2_absender_ts", ABSENDER ? String(Date.now()) : ""); } catch (e2) {}
     aufentZeigen(); render(); bestZeigen(); renderKalender();

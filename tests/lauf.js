@@ -595,6 +595,14 @@ async function tMami(b) {   // Marianne: Kurtaxe-Ansicht, nur Ansehen (3.50.0.0)
   ok("Papi und Kinder sehen den Knopf «Kurtaxe» nicht", r5 === true); await pa.ctx.close();
   const k = await seite(b, { ls: kind("Deborah"), heute: "2026-12-20", buchungen: buch });
   const r6 = await k.evaluate(() => document.getElementById("btnMami").hidden); ok("Kind sieht den Knopf «Kurtaxe» nicht", r6 === true); await k.ctx.close();
+  {   // Papi «Ansicht als Marianne» (3.50.1.0)
+    const v = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-20", buchungen: buch });
+    const a = await v.evaluate(() => { ansichtSetzen("Marianne"); return { mami: mamiAn(), knopf: !document.getElementById("btnMami").hidden, str: !document.getElementById("kindStreifen").hidden, txt: document.getElementById("kindStreifenTxt").textContent, verw: document.getElementById("btnAnsichten") ? document.getElementById("btnAnsichten").hidden : null, token: !!TOKEN, abs: ABSENDER }; });
+    ok("Papi «Ansicht als Marianne»: Kurtaxe-Knopf, blauer Streifen, keine Papi-Verwaltung", a.mami && a.knopf && a.str && /Marianne/.test(a.txt) && a.verw !== false && a.token && a.abs === "", JSON.stringify(a));
+    const z = await v.evaluate(() => { zurElternAnsicht(); return { mami: mamiAn(), knopf: document.getElementById("btnMami").hidden, str: document.getElementById("kindStreifen").hidden }; });
+    ok("Zurück zu Papi beendet die Ansicht als Marianne", !z.mami && z.knopf && z.str, JSON.stringify(z));
+    await v.ctx.close();
+  }
 }
 async function tNameWahlSicherung(b) {   // Sicherung im Sperrfenster «Dein persönlicher Link» einspielen (3.48.0.0)
   const tok = "github_pat_" + "S".repeat(30);
