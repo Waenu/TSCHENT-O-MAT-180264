@@ -2,6 +2,29 @@
   "_hinweis": "Neueste Version zuoberst. Ziffern: 1. Hauptversion (3 = freigegebene App), 2. neue Funktionen, 3. funktionelle Änderungen, 4. Layout, Texte und Fehlerkorrekturen. Optional «arten»: Neu, Funktion, Fehler, Layout, Text (ohne Angabe wird sie aus der Versionsnummer abgeleitet). Keine geheimen Zugänge hier eintragen.",
   "versionen": [
     {
+      "v": "3.50.2.1",
+      "datum": "2026-12-23",
+      "titel": "Weihnachts-Warnung erst später",
+      "arten": [
+        "Fehler"
+      ],
+      "punkte": [
+        "Die Warnung «Weihnachtstage in Airbnb noch nicht gesperrt» erscheint erst, wenn Airbnb die Nächte wirklich sperren lässt (362 statt 364 Tage voraus, nach Wänus Beobachtung: die Nächte kamen 2 Tage zu früh)."
+      ]
+    },
+    {
+      "v": "3.50.2.0",
+      "datum": "2026-12-23",
+      "titel": "Neue Kurtaxe Adelboden",
+      "arten": [
+        "Funktion"
+      ],
+      "punkte": [
+        "Kurtaxe ab 16 Jahren CHF 4.70 plus Beherbergungsabgabe CHF 1.– = CHF 5.70 pro Nacht, Kinder von 6 bis 15 Jahren CHF 2.35.",
+        "Die Texte (Rechner, Glossar) rechnen mit den neuen Beträgen. Bereits gesendete Anfragen behalten ihre gespeicherte Rechnung."
+      ]
+    },
+    {
       "v": "3.50.1.0",
       "datum": "2026-12-20",
       "titel": "Papi: «Ansicht als Marianne»",

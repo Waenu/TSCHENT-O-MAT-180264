@@ -1835,7 +1835,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.50.1.0";
+let VERSION = "3.50.2.1";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -1891,9 +1891,9 @@ const P = {
   hochNachtMin: 0,     // Hochsaison (ausserhalb der festMonate): Mindestpreis pro Nacht ohne Reinigung (CHF, 0 = aus). Boden = Nächte x dieser Betrag + Reinigung; sonst gleiche Rechnung wie im Februar. Gilt nur, wenn alle Nächte in der Hochsaison liegen
   mindestpreisWoche: 0, // Boden pro 7 Nächte (CHF, 0 = aus), nur mit Freunden: Übersteigt der Gesamtpreis den Boden (anteilig nach Nächten), entfällt der Anteil der Familie, aber der Gesamtpreis sinkt nie unter den Boden
   lueckeRabatt: 0,      // Prozent Ermässigung auf die Übernachtungen, wenn der Aufenthalt in einer Lücke zwischen zwei Airbnb-Buchungen liegt (Reinigung bleibt gleich)
-  kurtaxe: 4.2,         // Kurtaxe Adelboden pro Nacht und Person ab 16 Jahren (CHF, Wert hier im Code; Stand Reglement 1.5.2026, Ansatz laut Wänu)
+  kurtaxe: 4.7,         // Kurtaxe Adelboden pro Nacht und Person ab 16 Jahren (CHF, Wert hier im Code; neu seit 3.50.2.0 laut Wänu, vorher 4.20)
   kurtaxeBeherb: 1,     // Kantonale Beherbergungsabgabe pro Nacht und Person ab 16 Jahren (CHF)
-  kurtaxeKind: 2.1,     // Kurtaxe pro Nacht für Kinder von 6 bis 15 Jahren (CHF); Kinder unter 6 Jahren zahlen nichts
+  kurtaxeKind: 2.35,    // Kurtaxe pro Nacht für Kinder von 6 bis 15 Jahren (CHF; neu seit 3.50.2.0, vorher 2.10); Kinder unter 6 Jahren zahlen nichts
   sichtMinNaechte: 2    // «Kurzfristig frei» (Zeit, die Airbnb nicht mehr verkaufen kann): Mindestnächte für einen Aufenthalt darin
 };
 const MFG = "Meine Familie und Geschwister";
@@ -3190,7 +3190,7 @@ function saisonGrenzen(y) {
 }
 const istSperre = (k) => k.slice(5) >= SPERRE[0] && k.slice(5) <= SPERRE[1];   // Tag bzw. Nacht in der Weihnachtssperre (jedes Jahr gleich)
 function sperreNaechte() { const y0 = new Date().getFullYear(), r = []; for (let y = y0 - 1; y <= y0 + 3; y++) for (let k = y + "-" + SPERRE[0]; k <= y + "-" + SPERRE[1]; k = addDays(k, 1)) r.push(k); return r; }
-const XMAS_WARN_TAGE = 364;   // Warnung für Papi, wenn die nächste Weihnachtssperre in Airbnb noch nicht gesperrt ist und höchstens so viele Tage entfernt liegt (Airbnb liefert nur 365 Tage: 370 warnte vom 16. bis 23.12. fälschlich, seit 3.48.0.1)
+const XMAS_WARN_TAGE = 362;   // Warnung für Papi, wenn die nächste Weihnachtssperre in Airbnb noch nicht gesperrt ist und höchstens so viele Tage entfernt liegt (Airbnb liefert nur 365 Tage: 370 warnte vom 16. bis 23.12. fälschlich, seit 3.48.0.1; 364 warnte am 23.12.2026 noch für die Nächte vom 21. und 22.12.2027, die Airbnb nicht sperren liess, darum 362 nach Wänus Beobachtung, seit 3.50.2.1)
 function xmasOffen() {   // Nächte der Weihnachtssperre, die Airbnb noch nicht als belegt meldet (nur wenn die Belegung geladen ist)
   if (!BELEGT_AIR || !BELEGT_OK) return [];
   const h = heuteKey(), n0 = new Date(), echt = dkey(n0.getFullYear(), n0.getMonth(), n0.getDate());   // die Airbnb-Daten reichen vom echten Heute ein Jahr voraus: bei einem Testtag nicht darüber hinaus warnen
