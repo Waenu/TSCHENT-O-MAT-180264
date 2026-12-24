@@ -492,6 +492,26 @@ async function tSyncKnopf(b) {   // 🔄 im Knopf «Verwaltung» (3.46.3.0)
   ok("Sync: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
   await p.ctx.close();
 }
+async function tTaste(b) {   // Tasten-Rückmeldung (3.51.0.0)
+  const p = await seite(b, { ls: kind("Deborah"), heute: "2026-12-23" });
+  await p.evaluate(() => { window.__v = 0; window.__a = 0; navigator.vibrate = () => { window.__v++; return true; }; window.AudioContext = function () { return { state: "running", currentTime: 0, destination: {}, createOscillator: () => (window.__a++, { frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} }), createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }), resume() {} }; }; });
+  const z = () => p.evaluate(() => ({ st: document.getElementById("tastBtn").dataset.st, v: window.__v, a: window.__a }));
+  const tippe = () => p.evaluate(() => { document.getElementById("themeBtn").click(); });
+  const r0 = await z(); await tippe(); const r1 = await z();
+  ok("Tasten-Rückmeldung: Standard aus, Tippen auf einen Knopf gibt nichts", r0.st === "0" && r1.v === 0 && r1.a === 0, JSON.stringify([r0, r1]));
+  await p.click("#tastBtn"); const s1 = await z(); await tippe(); const s1b = await z();
+  ok("Tasten-Rückmeldung: Stufe 1 = Vibration (Probe beim Schalten, dann bei jedem Knopf), kein Ton", s1.st === "1" && s1.v === 1 && s1b.v === 2 && s1b.a === 0, JSON.stringify([s1, s1b]));
+  await p.click("#tastBtn"); const s2 = await z(); await tippe(); const s2b = await z();
+  ok("Tasten-Rückmeldung: Stufe 2 = Ton, keine Vibration mehr", s2.st === "2" && s2.a === 1 && s2b.a === 2 && s2b.v === 2, JSON.stringify([s2, s2b]));
+  await p.click("#tastBtn"); const s3 = await z(); await tippe(); const s3b = await z();
+  ok("Tasten-Rückmeldung: Stufe 3 = Vibration und Ton", s3.st === "3" && s3b.v === s3.v + 1 && s3b.a === s3.a + 1, JSON.stringify([s3, s3b]));
+  const kal = await p.evaluate(() => { setRechner(true); document.querySelectorAll("#rechner details").forEach((d) => (d.open = true)); renderKalender(); const c = [...document.querySelectorAll("#calGrid [data-k]")].find((x) => !x.disabled); const v = window.__v; if (c) c.click(); return { da: !!c, v: window.__v - v }; });
+  ok("Tasten-Rückmeldung: auch ein Kalendertag meldet sich", kal.da && kal.v === 1, JSON.stringify(kal));
+  await p.click("#tastBtn"); const s0 = await z(); const w = await p.evaluate(() => { const v = window.__v, a = window.__a; document.getElementById("themeBtn").click(); return window.__v === v && window.__a === a && localStorage.getItem(Object.keys(localStorage).find((k) => /tm2t?_taste$/.test(k))) === "0"; });
+  ok("Tasten-Rückmeldung: nach der vierten Stufe wieder aus, gemerkt, still", s0.st === "0" && w === true, JSON.stringify([s0, w]));
+  ok("Tasten-Rückmeldung: keine Fehler", p.fehler.length === 0, p.fehler.join(" | "));
+  await p.ctx.close();
+}
 async function tReinPuffer(b) {   // einzelne Airbnb-Nacht ohne Namen zwischen zwei Familien-Aufenthalten (3.50.3.0)
   const mk = (n, a, d) => ({ name: n, arr: a, dep: d, selbst: false, pers: 2, betrag: 0, rechnung: "", bestaetigt: "2026-12-01T10:00" });
   const p = await seite(b, { ls: papiLs, papi: true, heute: "2026-12-23", buchungen: { buchungen: [mk("Manuel", "2027-01-07", "2027-01-10"), mk("Miriam", "2027-01-11", "2027-01-15")], logbuch: [], reinigung: [] } });
@@ -960,7 +980,7 @@ async function tNamenAufraeumen(b) {
 
 (async () => {
   const s = await server(); const b = await chromium.launch();
-  const lauf = [["Reinigung Puffer", tReinPuffer], ["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Mami Kurtaxe", tMami], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
+  const lauf = [["Tasten", tTaste], ["Reinigung Puffer", tReinPuffer], ["Dateien", tDateien], ["Belegung", tBelegung], ["Zurück", tZurueck], ["Sicherung", tSicherung], ["Sicherungskarte", tSicherungKarte], ["Sicherung Verwaltung", tSicherungVerw], ["Sicherung Text", tSicherungText], ["Sperrfenster", tNameWahlSicherung], ["Weihnachts-Warnung", tXmasWarnung], ["Sync-Knopf", tSyncKnopf], ["Reinigungstage", tReinSchnell], ["Mami Kurtaxe", tMami], ["Start", tStart], ["VerNeu", tVerNeu], ["Control Panel", tControlPanel], ["Gültig ab", tGueltigAb], ["Gültig bis", tGueltigBis], ["Trinkgeld", tTrinkgeld], ["Rechnung an Freunde", tRechnungSchalter], ["Ansicht als", tAnsichtAls], ["Anfrage und Namen", tSchnappschuss], ["Sonderbuchungen", tSonder], ["SondAuf", tSondAufteilung], ["SondListe", tSondListe], ["SondNaechte", tSondNaechte], ["Paar", tPaar], ["Bonus", tBonus], ["Familienrabatt", tFamRabatt], ["FamEigen", tFamEigen], ["Summen", tSummen], ["Token-Wächter", tTokWaechter], ["SondNaechte2", (b) => tSondNaechte(b, true)], ["SondNotfall", (b) => tSondNaechte(b, false, true)], ["SondGeschw", tSondGeschw], ["Weltcup", tWeltcup], ["VorlageForm", tVorlageForm], ["Preise", tPreise], ["Alte Namen aufräumen", tNamenAufraeumen]];
   const nur = process.argv[2];
   for (const [n, f] of lauf) { if (nur && !n.toLowerCase().includes(nur.toLowerCase())) continue; try { await f(b); } catch (e) { ok(n + ": Lauf abgebrochen", false, e.message); } }
   await b.close(); s.close();

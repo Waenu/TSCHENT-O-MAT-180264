@@ -345,6 +345,8 @@ if (TEST_MODUS) {
   #themeBtn[data-mode="light"] { background: #000; border-color: #000; }
   #animBtn { position: relative; width: 44px; height: 44px; font-size: 1.3rem; line-height: 1; background: var(--surface); color: var(--fg); border: 2px solid var(--line); border-radius: 50%; cursor: pointer; padding: 0; }
   #animBtn[data-st="0"] { opacity: .75; }
+  #tastBtn { width: 44px; height: 44px; font-size: 1.2rem; line-height: 1; background: var(--surface); color: var(--fg); border: 2px solid var(--line); border-radius: 50%; cursor: pointer; padding: 0; }   /* Tasten-Rückmeldung (seit 3.51.0.0) */
+  #tastBtn[data-st="0"] { opacity: .75; } #tastBtn[data-st="3"] { font-size: .85rem; letter-spacing: -2px; }
   /* Bewegung in drei Stufen (Erde): 2 = alles (Erde dreht schnell), 1 = nur Wichtiges (Erde dreht langsam), 0 = aus (Erde steht still, nichts bewegt sich) */
   .aus *:not(.stern):not(.filmik):not(.filmik *):not(.blitz-go):not(.rv-blitz):not(.bahn-auto):not(.bahn-haus):not(.prost):not(.prost *):not(.atmet):not(.flocke):not(.sync-k.dreht), .aus *::before, .aus *::after { animation: none !important; }   /* der Stern beim Spartipp (.stern) bleibt immer in Bewegung */
   #bewHinweis { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; max-width: 86vw; padding: 10px 16px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: .95rem; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -1617,7 +1619,7 @@ if (TEST_MODUS) {
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD54F"/><stop offset="1" stop-color="#F29100"/></linearGradient><symbol id="lk-zu" viewBox="0 0 24 24"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#C9CED1" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10.5" rx="2.2" fill="url(#lkGrad)" stroke="#B26A00" stroke-width="1"/><circle cx="12" cy="15.4" r="1.5" fill="#6B3E00"/><rect x="11.3" y="15.8" width="1.4" height="3" rx=".7" fill="#6B3E00"/></symbol><symbol id="lk-auf" viewBox="0 0 24 24"><path d="M16 11V4.4a3 3 0 0 1 6 0v4.2" fill="none" stroke="#C9CED1" stroke-width="2.4" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10.5" rx="2.2" fill="url(#lkGrad)" stroke="#B26A00" stroke-width="1"/><circle cx="12" cy="15.4" r="1.5" fill="#6B3E00"/><rect x="11.3" y="15.8" width="1.4" height="3" rx=".7" fill="#6B3E00"/></symbol></defs></svg>
 <div class="wrap">
-  <div class="themeRow"><button type="button" id="fsBtn" aria-label="Schriftgrösse ändern"><span class="s1">A</span><span class="s2">A</span><span class="s3">A</span></button><button type="button" id="animBtn" aria-label="Bewegung ändern" data-st="1" title="Bewegung ändern"><svg class="glb" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><clipPath id="glbK"><circle cx="16" cy="16" r="13"/></clipPath></defs><circle cx="16" cy="16" r="13" fill="#2F7FD0"/><g clip-path="url(#glbK)"><g class="glb-land" fill="#4CAF6A"><path id="glbL" d="M3 11 q4-5 9-2 q3 3 -1 6 q-3 3 -6 1 z M17 18 q5-3 8 1 q1 5 -4 6 q-4 -1 -4 -7 z M22 8 q3-2 6 1 q0 3 -4 3 z"/><use href="#glbL" x="32"/></g></g><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8 q3-3 7-3" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button><button type="button" id="infoBtn" aria-pressed="false" aria-label="Infobereich ausblenden" title="Infobereich ausblenden" hidden>💡</button><button type="button" id="suchBtn" aria-label="Suchen" title="Suchen">🔍</button><button type="button" id="themeBtn" aria-label="Hell- oder Dunkelmodus umschalten"></button></div>
+  <div class="themeRow"><button type="button" id="fsBtn" aria-label="Schriftgrösse ändern"><span class="s1">A</span><span class="s2">A</span><span class="s3">A</span></button><button type="button" id="animBtn" aria-label="Bewegung ändern" data-st="1" title="Bewegung ändern"><svg class="glb" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><clipPath id="glbK"><circle cx="16" cy="16" r="13"/></clipPath></defs><circle cx="16" cy="16" r="13" fill="#2F7FD0"/><g clip-path="url(#glbK)"><g class="glb-land" fill="#4CAF6A"><path id="glbL" d="M3 11 q4-5 9-2 q3 3 -1 6 q-3 3 -6 1 z M17 18 q5-3 8 1 q1 5 -4 6 q-4 -1 -4 -7 z M22 8 q3-2 6 1 q0 3 -4 3 z"/><use href="#glbL" x="32"/></g></g><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8 q3-3 7-3" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button><button type="button" id="tastBtn" aria-label="Tasten-Rückmeldung ändern" data-st="0" title="Tasten-Rückmeldung ändern">🔕</button><button type="button" id="infoBtn" aria-pressed="false" aria-label="Infobereich ausblenden" title="Infobereich ausblenden" hidden>💡</button><button type="button" id="suchBtn" aria-label="Suchen" title="Suchen">🔍</button><button type="button" id="themeBtn" aria-label="Hell- oder Dunkelmodus umschalten"></button></div>
   <header class="sign">
     <h1><span id="titelTxt">TSCHENT-O-MAT</span></h1>
     <p class="kname" id="kName" hidden></p>
@@ -1835,7 +1837,7 @@ if (TEST_MODUS) {
   const start = () => { rahmen(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(rahmen))).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
-let VERSION = "3.50.3.0";
+let VERSION = "3.51.0.0";
 let NEU_VERSION = "";   // Version laut einstellungen.json (Netz); VERSION ist die Fassung, die wirklich läuft (seit 3.37.0.14)
 let GUELTIG_AB = "01.01.2027";
 let IBAN = "CH25 0878 4046 4374 6612 8";
@@ -10172,6 +10174,39 @@ Promise.all([ladeEinstellungen(), ladeBelegt(), ladeBuchungen(), ladeGaeste()]).
       zeige();
     });
   }
+  (function () {   // Tasten-Rückmeldung: aus, Vibration, Ton, Vibration + Ton; gilt pro Handy (seit 3.51.0.0)
+    const kn = document.getElementById("tastBtn"); if (!kn) return;
+    const NAMEN = ["Tasten-Rückmeldung: aus", "Tasten-Rückmeldung: Vibration", "Tasten-Rückmeldung: Ton", "Tasten-Rückmeldung: Vibration und Ton"], SYM = ["🔕", "📳", "🔔", "📳🔔"];
+    let st = 0, ctx = null, ht = 0;
+    try { const v = localStorage.getItem("tm2_taste"); if (v === "1" || v === "2" || v === "3") st = +v; } catch (e) {}
+    const anw = () => { kn.dataset.st = String(st); kn.textContent = SYM[st]; kn.setAttribute("aria-label", NAMEN[st] + ". Tippen zum Ändern"); kn.title = NAMEN[st]; };
+    const klick = () => {   // kurzer Klick aus Web Audio (das Android-Systemgeräusch ist im Browser nicht erreichbar)
+      try {
+        const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+        ctx = ctx || new A(); if (ctx.state === "suspended") ctx.resume();
+        const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.03);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.05);
+      } catch (e) {}
+    };
+    const gib = (s) => { if ((s === 1 || s === 3) && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} } if (s === 2 || s === 3) klick(); };
+    anw();
+    document.addEventListener("click", (e) => {
+      if (!st || !e.target || !e.target.closest) return;
+      const t = e.target.closest('button, summary, [role="button"], a[href], label, select, [data-k], .zchip, input[type="checkbox"], input[type="radio"]');
+      if (!t || t.id === "tastBtn" || t.disabled || t.getAttribute("aria-disabled") === "true") return;
+      gib(st);
+    }, true);
+    kn.addEventListener("click", () => {
+      st = (st + 1) % 4;
+      try { localStorage.setItem("tm2_taste", String(st)); } catch (e) {}
+      anw(); gib(st);
+      let h = document.getElementById("bewHinweis");
+      if (!h) { h = document.createElement("div"); h.id = "bewHinweis"; h.setAttribute("role", "status"); document.body.appendChild(h); }
+      h.textContent = NAMEN[st]; h.classList.add("da"); clearTimeout(ht); ht = setTimeout(() => h.classList.remove("da"), 2200);
+    });
+  })();
   (function () {   // versteckter Schalter: dreimal auf den einarmigen Banditen 🎰 im Kopf tippen schaltet den Testmodus ein oder aus (seit 2.125.3.0, vorher Monatsname)
     const tip = document.querySelector(".sign .sub .bg"); let zeiten = [];
     if (tip) tip.addEventListener("click", () => {
